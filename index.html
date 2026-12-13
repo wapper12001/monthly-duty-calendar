@@ -2,7 +2,6 @@
 <html lang="ko">
 <head>
   <script>
-    // Force open in external browser when opened from KakaoTalk
     (function() {
       const ua = navigator.userAgent.toLowerCase();
       const isKakao = ua.includes('kakaotalk');
@@ -25,6 +24,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>월간 근무표 캘린더</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @media print {
       .no-print { display: none !important; }
@@ -45,7 +45,6 @@
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
-  <!-- Password Gate -->
   <div id="passwordGate" class="fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-[100]">
     <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm text-center">
       <h2 class="text-2xl font-bold mb-4">비밀번호 입력</h2>
@@ -58,7 +57,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.0</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.1</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       <div class="flex flex-wrap items-center gap-4 mt-6">
@@ -146,6 +145,29 @@
       document.getElementById('passwordGate').style.display = 'none';
     }
 
+    const SUPABASE_URL = 'https://rfctnigrqzdqnpavwlyi.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadData(year, month) {
+      const key = `${year}-${month}`;
+      const { data, error } = await supabase
+        .from('duty_schedules')
+        .select('data')
+        .eq('month_key', key)
+        .single();
+      if (error || !data) return {};
+      return data.data || {};
+    }
+
+    async function saveData(year, month, data) {
+      const key = `${year}-${month}`;
+      const { error } = await supabase
+        .from('duty_schedules')
+        .upsert({ month_key: key, data: data, updated_at: new Date().toISOString() }, { onConflict: 'month_key' });
+      if (error) console.error('Save error:', error);
+    }
+
     function init() {
       const now = new Date();
       currentYear = now.getFullYear();
@@ -163,26 +185,20 @@
       loadCalendar();
     }
 
-    function getStorageKey(y, m) { return `duty_grid_${y}_${m}`; }
-    function loadData(y, m) {
-      const s = localStorage.getItem(getStorageKey(y, m));
-      return s ? JSON.parse(s) : {};
-    }
-    function saveData(y, m, data) { localStorage.setItem(getStorageKey(y, m), JSON.stringify(data)); }
     function emptyGrid() {
       const g = {};
       POSITIONS.forEach(p => { g[p] = {}; STORES.forEach(s => g[p][s] = ''); });
       return g;
     }
 
-    function loadCalendar() {
+    async function loadCalendar() {
       currentYear = parseInt(document.getElementById('yearSelect').value);
       currentMonth = parseInt(document.getElementById('monthSelect').value);
       document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
       const firstDay = new Date(currentYear, currentMonth, 1);
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       let startDay = firstDay.getDay() - 1; if (startDay < 0) startDay = 6;
-      const data = loadData(currentYear, currentMonth);
+      const data = await loadData(currentYear, currentMonth);
       const calendar = document.getElementById('calendar');
       calendar.innerHTML = '';
       for (let i = 0; i < startDay; i++) {
@@ -228,9 +244,9 @@
       }
     }
 
-    function openModal(dateKey, day) {
+    async function openModal(dateKey, day) {
       currentDateKey = dateKey;
-      const data = loadData(currentYear, currentMonth);
+      const data = await loadData(currentYear, currentMonth);
       const grid = data[dateKey] || emptyGrid();
       const dateObj = new Date(currentYear, currentMonth, day);
       const weekdays = ['일','월','화','수','목','금','토'];
@@ -260,14 +276,14 @@
       document.getElementById('modal').classList.remove('flex');
     }
 
-    function saveAssignment(silent = false) {
-      const data = loadData(currentYear, currentMonth);
+    async function saveAssignment(silent = false) {
+      const data = await loadData(currentYear, currentMonth);
       const grid = emptyGrid();
       document.querySelectorAll('#editBody input').forEach(input => {
         grid[input.dataset.position][input.dataset.store] = input.value.trim();
       });
       data[currentDateKey] = grid;
-      saveData(currentYear, currentMonth, data);
+      await saveData(currentYear, currentMonth, data);
       if (!silent) closeModal();
       loadCalendar();
     }
@@ -292,14 +308,15 @@
     }
 
     function exportData() {
-      const data = loadData(currentYear, currentMonth);
-      const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `근무표_${currentYear}_${currentMonth+1}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      loadData(currentYear, currentMonth).then(data => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `근무표_${currentYear}_${currentMonth+1}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
     }
 
     function importData(event) {
@@ -309,9 +326,10 @@
       reader.onload = function(e) {
         try {
           const imported = JSON.parse(e.target.result);
-          saveData(currentYear, currentMonth, imported);
-          loadCalendar();
-          alert('데이터를 가져왔습니다.');
+          saveData(currentYear, currentMonth, imported).then(() => {
+            loadCalendar();
+            alert('데이터를 가져왔습니다.');
+          });
         } catch (err) {
           alert('파일 형식이 올바르지 않습니다.');
         }

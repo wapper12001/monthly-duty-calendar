@@ -25,11 +25,20 @@
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
+  <!-- Password Gate -->
+  <div id="passwordGate" class="fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-[100]">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm text-center">
+      <h2 class="text-2xl font-bold mb-4">비밀번호 입력</h2>
+      <input id="passwordInput" type="password" class="w-full border rounded-lg px-4 py-3 text-lg mb-4" placeholder="비밀번호" autofocus>
+      <button onclick="checkPassword()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700">확인</button>
+      <p id="passwordError" class="text-red-500 text-sm mt-3 hidden">비밀번호가 틀렸습니다.</p>
+    </div>
+  </div>
   <div class="max-w-7xl mx-auto p-4">
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.8</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.9</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       <div class="flex flex-wrap items-center gap-4 mt-6">
@@ -94,6 +103,28 @@
     const STORES = ['사랑방', 'IC', '소사', '그린타운', '롯데'];
     const POSITIONS = ['P1', 'P2', 'P3', 'P4'];
     let currentYear, currentMonth, currentDateKey = null;
+
+    const CORRECT_PASSWORD = '12345678';
+
+    function checkPassword() {
+      const input = document.getElementById('passwordInput').value;
+      if (input === CORRECT_PASSWORD) {
+        document.getElementById('passwordGate').style.display = 'none';
+        sessionStorage.setItem('duty_auth', 'ok');
+      } else {
+        document.getElementById('passwordError').classList.remove('hidden');
+        document.getElementById('passwordInput').value = '';
+        document.getElementById('passwordInput').focus();
+      }
+    }
+
+    document.getElementById('passwordInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkPassword();
+    });
+
+    if (sessionStorage.getItem('duty_auth') === 'ok') {
+      document.getElementById('passwordGate').style.display = 'none';
+    }
 
     function init() {
       const now = new Date();
@@ -209,7 +240,7 @@
       document.getElementById('modal').classList.remove('flex');
     }
 
-    function saveAssignment() {
+    function saveAssignment(silent = false) {
       const data = loadData(currentYear, currentMonth);
       const grid = emptyGrid();
       document.querySelectorAll('#editBody input').forEach(input => {
@@ -217,7 +248,7 @@
       });
       data[currentDateKey] = grid;
       saveData(currentYear, currentMonth, data);
-      closeModal();
+      if (!silent) closeModal();
       loadCalendar();
     }
 
@@ -285,6 +316,16 @@
       else if (e.key === 'ArrowUp') next = idx - cols;
       else return;
       if (next >= 0 && next < inputs.length) { e.preventDefault(); inputs[next].focus(); inputs[next].select(); }
+    });
+
+    // Auto-save on input change
+    document.addEventListener('input', function(e) {
+      if (e.target.closest('#editBody')) {
+        clearTimeout(window.autoSaveTimer);
+        window.autoSaveTimer = setTimeout(() => {
+          if (currentDateKey) saveAssignment(true);
+        }, 800);
+      }
     });
 
     init();

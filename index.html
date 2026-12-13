@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .calendar-day { min-height: 120px; }
 .day-table { font-size: 8px; width: 100%; border-collapse: collapse; }
@@ -28,7 +29,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.8</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.9</span>
     </div>
     <div class="flex gap-2 mt-4 items-center">
       <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded text-xl">←</button>
@@ -64,6 +65,35 @@ if (sessionStorage.getItem('ok')) document.getElementById('pw').style.display = 
 const STORES = ['사랑방','IC','소사','그린타운','롯데'];
 const POS = ['P1','P2','P3','P4'];
 
+let supabase = null;
+try {
+  if (window.supabase) {
+    supabase = window.supabase.createClient(
+      'https://rfctnigrqzdqnpavwlyi.supabase.co',
+      'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
+    );
+  }
+} catch(e) {}
+
+async function loadMonthData(y, m) {
+  if (!supabase) return {};
+  try {
+    const { data } = await supabase.from('duty_schedules').select('data').eq('month_key', y+'-'+m).single();
+    return (data && data.data) || {};
+  } catch(e) { return {}; }
+}
+
+async function saveMonthData(y, m, data) {
+  if (!supabase) return;
+  try {
+    await supabase.from('duty_schedules').upsert({
+      month_key: y+'-'+m,
+      data: data,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'month_key' });
+  } catch(e) {}
+}
+
 function start() {
   const ysel = document.getElementById('year');
   const now = new Date();
@@ -77,7 +107,8 @@ function start() {
   draw();
 }
 
-function draw() {
+async function draw() {
+  const monthData = await loadMonthData(+document.getElementById("year").value, +document.getElementById("month").value);
   const y = +document.getElementById('year').value;
   const m = +document.getElementById('month').value;
   document.getElementById('title').textContent = y+'년 '+(m+1)+'월 근무표';
@@ -104,7 +135,11 @@ function draw() {
     html += '</tr>';
     POS.forEach(p => {
       html += `<tr><th>${p}</th>`;
-      STORES.forEach(() => html += '<td><span style="color:#dc2626;font-weight:bold">V</span></td>');
+      STORES.forEach(s => {
+        const dateKey = y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+        const val = (monthData[dateKey] && monthData[dateKey][p] && monthData[dateKey][p][s]) || '';
+        html += '<td>' + (val || '<span style="color:#dc2626;font-weight:bold">V</span>') + '</td>';
+      });
       html += '</tr>';
     });
     html += '</table>';

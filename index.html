@@ -2,189 +2,32 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-.calendar-day { min-height: 120px; }
-.day-table { font-size: 8px; width: 100%; border-collapse: collapse; }
-.day-table th, .day-table td { border: 1px solid #ddd; padding: 1px; text-align: center; }
-.store-사랑방 { background:#fef3c7; } .store-IC { background:#dbeafe; }
-.store-소사 { background:#dcfce7; } .store-그린타운 { background:#fce7f3; } .store-롯데 { background:#e0e7ff; }
-.day-num.sat { color:#2563eb; font-weight:bold; }
-.day-num.sun { color:#dc2626; font-weight:bold; }
-</style>
 </head>
 <body class="bg-gray-50">
-<div id="pw" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50">
-  <div class="bg-white p-6 rounded-xl text-center">
-    <h2 class="text-xl font-bold mb-3">비밀번호</h2>
-    <input id="pwin" type="password" class="border px-3 py-2 rounded mb-3" placeholder="12345678" onkeydown="if(event.key==='Enter')checkPw()">
-    <br><button onclick="checkPw()" class="bg-blue-600 text-white px-6 py-2 rounded">확인</button>
+<div id="pw" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;">
+  <div style="background:white;padding:24px;border-radius:12px;text-align:center;">
+    <h2 style="font-size:20px;font-weight:bold;margin-bottom:12px;">비밀번호</h2>
+    <input id="pwin" type="password" style="border:1px solid #ccc;padding:8px;border-radius:6px;margin-bottom:12px;" placeholder="12345678">
+    <br>
+    <button onclick="if(document.getElementById('pwin').value==='12345678'){document.getElementById('pw').style.display='none';}else{alert('틀렸습니다');}" style="background:#2563eb;color:white;padding:8px 24px;border-radius:6px;">확인</button>
   </div>
 </div>
 
 <div class="max-w-6xl mx-auto p-4">
-  <div class="bg-white rounded-xl shadow p-5 mb-4">
-    <div class="flex justify-between items-center">
+  <div class="bg-white rounded-xl shadow p-5">
+    <div class="flex justify-between">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.15</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.16</span>
     </div>
-    <div class="flex gap-2 mt-4 items-center flex-wrap">
-      <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded text-xl">←</button>
-      <select id="year" class="border rounded px-2 py-1"></select>
-      <select id="month" class="border rounded px-2 py-1">
-        <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
-        <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
-        <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
-        <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
-      </select>
-      <button onclick="move(1)" class="bg-gray-200 px-3 py-1 rounded text-xl">→</button>
-      <button onclick="document.getElementById('jsonFile').click()" class="bg-green-600 text-white px-3 py-1 rounded text-sm">JSON 가져오기</button>
-      <input type="file" id="jsonFile" accept=".json" class="hidden" onchange="importJson(event)">
-    </div>
+    <p class="mt-4 text-gray-600">비밀번호 통과 후 캘린더가 표시됩니다.</p>
   </div>
-  <h2 id="title" class="text-xl font-bold text-center mb-3"></h2>
-  <div class="grid grid-cols-7 gap-1 text-center text-white font-bold text-sm mb-1">
-    <div class="bg-blue-700 py-1 rounded">월</div><div class="bg-blue-700 py-1 rounded">화</div>
-    <div class="bg-blue-700 py-1 rounded">수</div><div class="bg-blue-700 py-1 rounded">목</div>
-    <div class="bg-blue-700 py-1 rounded">금</div><div class="bg-orange-500 py-1 rounded">토</div>
-    <div class="bg-red-500 py-1 rounded">일</div>
-  </div>
-  <div id="cal" class="grid grid-cols-7 gap-1"></div>
+  <div id="cal" class="mt-4"></div>
 </div>
 
 <script>
-function checkPw() {
-  var v = document.getElementById('pwin').value;
-  if (v === '12345678' || v.trim() === '12345678') {
-    document.getElementById('pw').style.display = 'none';
-    try { sessionStorage.setItem('ok','1'); } catch(e) {}
-  } else {
-    alert('비밀번호가 틀렸습니다');
-  }
-}
-try {
-  if (sessionStorage.getItem('ok') === '1') {
-    document.getElementById('pw').style.display = 'none';
-  }
-} catch(e) {}
-
-const STORES = ['사랑방','IC','소사','그린타운','롯데'];
-const POS = ['P1','P2','P3','P4'];
-
-let supabase = null;
-try {
-  if (window.supabase) {
-    supabase = window.supabase.createClient(
-      'https://rfctnigrqzdqnpavwlyi.supabase.co',
-      'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
-    );
-  }
-} catch(e) {}
-
-async function loadMonthData(y, m) {
-  if (!supabase) return {};
-  try {
-    const { data } = await supabase.from('duty_schedules')
-      .select('data')
-      .eq('month_key', y+'-'+m)
-      .single();
-    return (data && data.data) ? data.data : {};
-  } catch(e) { return {}; }
-}
-
-async function importJson(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const text = await file.text();
-  try {
-    const json = JSON.parse(text);
-    const y = +document.getElementById('year').value;
-    const m = +document.getElementById('month').value;
-    if (supabase) {
-      await supabase.from('duty_schedules').upsert({
-        month_key: y + '-' + m,
-        data: json,
-        updated_at: new Date().toISOString()
-      }, { onConflict: 'month_key' });
-      alert('데이터를 저장했습니다.');
-      draw();
-    } else {
-      alert('Supabase 연결 실패');
-    }
-  } catch(e) {
-    alert('파일 오류: ' + e.message);
-  }
-  event.target.value = '';
-}
-
-function start() {
-  const ysel = document.getElementById('year');
-  const now = new Date();
-  for (let y = now.getFullYear()-1; y <= now.getFullYear()+2; y++) {
-    const o = document.createElement('option');
-    o.value = y; o.text = y+'년';
-    if (y === now.getFullYear()) o.selected = true;
-    ysel.appendChild(o);
-  }
-  document.getElementById('month').value = now.getMonth();
-  draw();
-}
-
-async function draw() {
-  const monthData = await loadMonthData(+document.getElementById("year").value, +document.getElementById("month").value);
-  const y = +document.getElementById('year').value;
-  const m = +document.getElementById('month').value;
-  document.getElementById('title').textContent = y+'년 '+(m+1)+'월 근무표';
-  const first = new Date(y, m, 1);
-  const days = new Date(y, m+1, 0).getDate();
-  let startDay = first.getDay()-1; if (startDay<0) startDay=6;
-  const cal = document.getElementById('cal');
-  cal.innerHTML = '';
-  for (let i=0; i<startDay; i++) {
-    const d = document.createElement('div'); d.className='bg-gray-100 rounded'; cal.appendChild(d);
-  }
-  for (let day=1; day<=days; day++) {
-    const date = new Date(y, m, day);
-    const dow = date.getDay();
-    const cell = document.createElement('div');
-    cell.className = 'bg-white border rounded p-1 text-xs';
-    if (dow===0) cell.classList.add('bg-red-50');
-    if (dow===6) cell.classList.add('bg-orange-50');
-    let numClass = 'font-bold text-center';
-    if (dow===0) numClass += ' day-num sun';
-    else if (dow===6) numClass += ' day-num sat';
-    let html = `<div class="${numClass}">${day}</div><table class="day-table"><tr><th></th>`;
-    STORES.forEach(s => html += `<th class="store-${s}">${s}</th>`);
-    html += '</tr>';
-    POS.forEach(p => {
-      html += `<tr><th>${p}</th>`;
-      STORES.forEach(s => {
-        const dateKey = y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-        let item = (monthData[dateKey] && monthData[dateKey][p] && monthData[dateKey][p][s]) || '';
-        let val = (typeof item === 'object' && item !== null && item.name) ? item.name : (item || '');
-        html += '<td>' + (val || '<span style="color:#dc2626;font-weight:bold">V</span>') + '</td>';
-      });
-      html += '</tr>';
-    });
-    html += '</table>';
-    cell.innerHTML = html;
-    cal.appendChild(cell);
-  }
-}
-
-function move(d) {
-  let y = +document.getElementById('year').value;
-  let m = +document.getElementById('month').value + d;
-  if (m<0) { m=11; y--; } else if (m>11) { m=0; y++; }
-  document.getElementById('year').value = y;
-  document.getElementById('month').value = m;
-  draw();
-}
-
-start();
+document.getElementById('cal').innerHTML = '<div class="text-center text-lg mt-10">비밀번호를 입력하면 캘린더가 나옵니다.</div>';
 </script>
 </body>
 </html>

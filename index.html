@@ -11,52 +11,27 @@
       body { background: white; }
       .calendar-day { break-inside: avoid; page-break-inside: avoid; }
     }
-    .calendar-day {
-      min-height: 160px;
-    }
-    .day-table {
-      font-size: 9px;
-      border-collapse: collapse;
-      width: 100%;
-    }
-    .day-table th, .day-table td {
-      border: 1px solid #d1d5db;
-      padding: 1px 2px;
-      text-align: center;
-      min-width: 28px;
-    }
-    .day-table th {
-      background: #f3f4f6;
-      font-weight: 600;
-    }
+    .calendar-day { min-height: 160px; }
+    .day-table { font-size: 9px; border-collapse: collapse; width: 100%; }
+    .day-table th, .day-table td { border: 1px solid #d1d5db; padding: 1px 2px; text-align: center; min-width: 28px; }
+    .day-table th { background: #f3f4f6; font-weight: 600; }
     .day-num.sat { color: #2563eb; font-weight: bold; }
-    .day-num.sun { color: #dc2626; font-weight: bold; }
-    .day-num.holiday { color: #dc2626; font-weight: bold; }
+    .day-num.sun, .day-num.holiday { color: #dc2626; font-weight: bold; }
     .store-사랑방 { background: #fef3c7; }
     .store-IC { background: #dbeafe; }
     .store-소사 { background: #dcfce7; }
     .store-그린타운 { background: #fce7f3; }
     .store-롯데 { background: #e0e7ff; }
-    .name-color { font-weight: 500; }
-    .day-table td.editable {
-      cursor: pointer;
-      min-height: 16px;
-    }
-    .day-table td.editable:hover {
-      background: #eff6ff;
-    }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
   <div class="max-w-7xl mx-auto p-4">
-    <!-- Header -->
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.6</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.7</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
-      
       <div class="flex flex-wrap items-center gap-4 mt-6">
         <button onclick="changeMonth(-1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg text-xl">←</button>
         <div class="flex items-center gap-2">
@@ -66,18 +41,10 @@
         <div class="flex items-center gap-2">
           <label class="font-medium">월</label>
           <select id="monthSelect" class="border rounded-lg px-3 py-2">
-            <option value="0">1월</option>
-            <option value="1">2월</option>
-            <option value="2">3월</option>
-            <option value="3">4월</option>
-            <option value="4">5월</option>
-            <option value="5">6월</option>
-            <option value="6">7월</option>
-            <option value="7">8월</option>
-            <option value="8">9월</option>
-            <option value="9">10월</option>
-            <option value="10">11월</option>
-            <option value="11">12월</option>
+            <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
+            <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
+            <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
+            <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
           </select>
         </div>
         <button onclick="changeMonth(1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg text-xl">→</button>
@@ -85,33 +52,21 @@
         <button onclick="clearAll()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hover:bg-red-200">전체 초기화</button>
       </div>
     </div>
-
-    <!-- Calendar Title -->
-    <div class="text-center mb-4">
-      <h2 id="calendarTitle" class="text-2xl font-bold text-gray-800"></h2>
-    </div>
-
-    <!-- Weekday Header -->
+    <div class="text-center mb-4"><h2 id="calendarTitle" class="text-2xl font-bold text-gray-800"></h2></div>
     <div class="grid grid-cols-7 gap-1 mb-1 text-center font-semibold text-white text-sm">
-      <div class="bg-blue-700 py-2 rounded">월</div>
-      <div class="bg-blue-700 py-2 rounded">화</div>
-      <div class="bg-blue-700 py-2 rounded">수</div>
-      <div class="bg-blue-700 py-2 rounded">목</div>
-      <div class="bg-blue-700 py-2 rounded">금</div>
-      <div class="bg-orange-500 py-2 rounded">토</div>
+      <div class="bg-blue-700 py-2 rounded">월</div><div class="bg-blue-700 py-2 rounded">화</div>
+      <div class="bg-blue-700 py-2 rounded">수</div><div class="bg-blue-700 py-2 rounded">목</div>
+      <div class="bg-blue-700 py-2 rounded">금</div><div class="bg-orange-500 py-2 rounded">토</div>
       <div class="bg-red-500 py-2 rounded">일</div>
     </div>
-
-    <!-- Calendar Grid -->
     <div id="calendar" class="grid grid-cols-7 gap-1"></div>
   </div>
 
-  <!-- Modal -->
   <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
-    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-3xl mx-4 max-h-[90vh] overflow-auto">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-auto">
       <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm border-collapse" id="editTable">
+        <table class="w-full text-sm border-collapse">
           <thead>
             <tr class="bg-gray-100">
               <th class="border p-2"></th>
@@ -127,8 +82,7 @@
       </div>
       <div class="flex justify-end gap-2 mt-6">
         <button onclick="closeModal()" class="px-4 py-2 border rounded-lg">취소</button>
-        <button onclick="saveAssignment(false)" class="px-4 py-2 bg-gray-600 text-white rounded-lg">이 날만 저장</button>
-        <button onclick="saveAssignment(true)" class="px-4 py-2 bg-blue-600 text-white rounded-lg">이 요일 전체 적용</button>
+        <button onclick="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">저장</button>
       </div>
     </div>
   </div>
@@ -136,121 +90,85 @@
   <script>
     const STORES = ['사랑방', 'IC', '소사', '그린타운', '롯데'];
     const POSITIONS = ['P1', 'P2', 'P3', 'P4'];
-
-    let currentYear, currentMonth;
-    let currentDateKey = null;
+    let currentYear, currentMonth, currentDateKey = null;
 
     function init() {
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth();
-
       const yearSelect = document.getElementById('yearSelect');
       for (let y = currentYear - 2; y <= currentYear + 3; y++) {
         const opt = document.createElement('option');
-        opt.value = y;
-        opt.textContent = y + '년';
+        opt.value = y; opt.textContent = y + '년';
         if (y === currentYear) opt.selected = true;
         yearSelect.appendChild(opt);
       }
-
       document.getElementById('monthSelect').value = currentMonth;
       yearSelect.addEventListener('change', loadCalendar);
       document.getElementById('monthSelect').addEventListener('change', loadCalendar);
       loadCalendar();
     }
 
-    function getStorageKey(year, month) {
-      return `duty_grid_${year}_${month}`;
+    function getStorageKey(y, m) { return `duty_grid_${y}_${m}`; }
+    function loadData(y, m) {
+      const s = localStorage.getItem(getStorageKey(y, m));
+      return s ? JSON.parse(s) : {};
     }
-
-    function loadData(year, month) {
-      const key = getStorageKey(year, month);
-      const saved = localStorage.getItem(key);
-      return saved ? JSON.parse(saved) : {};
-    }
-
-    function saveData(year, month, data) {
-      const key = getStorageKey(year, month);
-      localStorage.setItem(key, JSON.stringify(data));
-    }
-
+    function saveData(y, m, data) { localStorage.setItem(getStorageKey(y, m), JSON.stringify(data)); }
     function emptyGrid() {
-      const grid = {};
-      POSITIONS.forEach(p => {
-        grid[p] = {};
-        STORES.forEach(s => grid[p][s] = {name:'', color:'#000000', bold:false});
-      });
-      return grid;
+      const g = {};
+      POSITIONS.forEach(p => { g[p] = {}; STORES.forEach(s => g[p][s] = ''); });
+      return g;
     }
 
     function loadCalendar() {
       currentYear = parseInt(document.getElementById('yearSelect').value);
       currentMonth = parseInt(document.getElementById('monthSelect').value);
-
       document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
-
       const firstDay = new Date(currentYear, currentMonth, 1);
-      const lastDay = new Date(currentYear, currentMonth + 1, 0);
-      const daysInMonth = lastDay.getDate();
-
-      let startDay = firstDay.getDay() - 1;
-      if (startDay < 0) startDay = 6;
-
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      let startDay = firstDay.getDay() - 1; if (startDay < 0) startDay = 6;
       const data = loadData(currentYear, currentMonth);
       const calendar = document.getElementById('calendar');
       calendar.innerHTML = '';
-
       for (let i = 0; i < startDay; i++) {
-        const empty = document.createElement('div');
-        empty.className = 'calendar-day bg-gray-100 rounded';
-        calendar.appendChild(empty);
+        const e = document.createElement('div'); e.className = 'calendar-day bg-gray-100 rounded'; calendar.appendChild(e);
       }
-
+      const holidays = ['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01','2026-05-05','2026-05-24','2026-06-06','2026-08-15','2026-09-24','2026-09-25','2026-09-26','2026-10-03','2026-10-09','2026-12-25'];
       for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(currentYear, currentMonth, day);
-        const dayOfWeek = date.getDay();
-        const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const dow = date.getDay();
+        const dateKey = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
         const grid = data[dateKey] || emptyGrid();
-
         const cell = document.createElement('div');
         cell.className = 'calendar-day bg-white border rounded p-1 cursor-pointer hover:shadow-md transition text-xs';
-        if (dayOfWeek === 0) cell.classList.add('bg-red-50');
-        if (dayOfWeek === 6) cell.classList.add('bg-orange-50');
-
-        const isSat = dayOfWeek === 6;
-        const isSun = dayOfWeek === 0;
-        const holidays = ['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01','2026-05-05','2026-05-24','2026-06-06','2026-08-15','2026-09-24','2026-09-25','2026-09-26','2026-10-03','2026-10-09','2026-12-25'];
-        const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        if (dow === 0) cell.classList.add('bg-red-50');
+        if (dow === 6) cell.classList.add('bg-orange-50');
+        const dateStr = dateKey;
         const isHoliday = holidays.includes(dateStr);
         let dayClass = 'day-num';
-        if (isHoliday || isSun) dayClass += ' holiday';
-        else if (isSat) dayClass += ' sat';
-        let tableHtml = `<div class="${dayClass} font-bold text-sm mb-1 text-center">${day}</div>`;
-        tableHtml += `<table class="day-table"><thead><tr><th></th>`;
-        STORES.forEach(s => tableHtml += `<th class="store-${s}">${s}</th>`);
-        tableHtml += `</tr></thead><tbody>`;
-
+        if (isHoliday || dow === 0) dayClass += ' holiday';
+        else if (dow === 6) dayClass += ' sat';
+        let html = `<div class="${dayClass} font-bold text-sm mb-1 text-center">${day}</div><table class="day-table"><thead><tr><th></th>`;
+        STORES.forEach(s => html += `<th class="store-${s}">${s}</th>`);
+        html += `</tr></thead><tbody>`;
         POSITIONS.forEach(p => {
-          tableHtml += `<tr><th>${p}</th>`;
+          html += `<tr><th>${p}</th>`;
           STORES.forEach(s => {
             let val = '';
             if (grid[p] && grid[p][s]) {
               const item = grid[p][s];
-              if (typeof item === 'object') {
-                const style = `color:${item.color || '#000'};${item.bold ? 'font-weight:bold;' : ''}`;
-                val = `<span style="${style}">${item.name || ''}</span>`;
-              } else {
-                val = item;
-              }
+              val = (typeof item === 'object') ? (item.name || '') : (item || '');
             }
-            tableHtml += `<td>${val}</td>`;
+            if (!val || val.trim() === '') {
+              val = '<span style="color:#dc2626;font-weight:bold;font-size:11px;">V</span>';
+            }
+            html += `<td>${val}</td>`;
           });
-          tableHtml += `</tr>`;
+          html += `</tr>`;
         });
-        tableHtml += `</tbody></table>`;
-
-        cell.innerHTML = tableHtml;
+        html += `</tbody></table>`;
+        cell.innerHTML = html;
         cell.onclick = () => openModal(dateKey, day);
         calendar.appendChild(cell);
       }
@@ -260,67 +178,25 @@
       currentDateKey = dateKey;
       const data = loadData(currentYear, currentMonth);
       const grid = data[dateKey] || emptyGrid();
-
       const dateObj = new Date(currentYear, currentMonth, day);
-      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-      const weekday = weekdays[dateObj.getDay()];
-
-      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 ${day}일 (${weekday})`;
-
+      const weekdays = ['일','월','화','수','목','금','토'];
+      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth+1}월 ${day}일 (${weekdays[dateObj.getDay()]})`;
       const tbody = document.getElementById('editBody');
       tbody.innerHTML = '';
-
       POSITIONS.forEach(p => {
         const tr = document.createElement('tr');
-        const th = document.createElement('th');
-        th.className = 'border p-2 bg-gray-50';
-        th.textContent = p;
-        tr.appendChild(th);
-
+        const th = document.createElement('th'); th.className = 'border p-2 bg-gray-50'; th.textContent = p; tr.appendChild(th);
         STORES.forEach(s => {
-          const td = document.createElement('td');
-          td.className = 'border p-1';
-          const container = document.createElement('div');
-          container.className = 'flex flex-col gap-0.5';
+          const td = document.createElement('td'); td.className = 'border p-1';
           const input = document.createElement('input');
-          input.type = 'text';
-          input.className = 'w-full px-1 py-0.5 text-sm border rounded';
-          input.dataset.type = 'name';
-          input.dataset.position = p;
-          input.dataset.store = s;
-          let item = (grid[p] && grid[p][s]) ? grid[p][s] : '';
-          if (typeof item === 'object') {
-            input.value = item.name || '';
-          } else {
-            input.value = item || '';
-          }
-          container.appendChild(input);
-
-          const styleRow = document.createElement('div');
-          styleRow.className = 'flex items-center gap-1 text-xs';
-          const colorInput = document.createElement('input');
-          colorInput.type = 'color';
-          colorInput.className = 'w-6 h-5';
-          colorInput.dataset.type = 'color';
-          colorInput.value = (typeof item === 'object' && item.color) ? item.color : '#000000';
-          styleRow.appendChild(colorInput);
-
-          const boldCheck = document.createElement('input');
-          boldCheck.type = 'checkbox';
-          boldCheck.dataset.type = 'bold';
-          boldCheck.checked = (typeof item === 'object' && item.bold) ? true : false;
-          styleRow.appendChild(boldCheck);
-          const boldLabel = document.createElement('span');
-          boldLabel.textContent = '굵게';
-          styleRow.appendChild(boldLabel);
-          container.appendChild(styleRow);
-
-          td.appendChild(container);
-          tr.appendChild(td);
+          input.type = 'text'; input.className = 'w-full px-1 py-1 text-sm border rounded';
+          input.dataset.position = p; input.dataset.store = s;
+          let item = grid[p] && grid[p][s] ? grid[p][s] : '';
+          input.value = (typeof item === 'object') ? (item.name || '') : (item || '');
+          td.appendChild(input); tr.appendChild(td);
         });
         tbody.appendChild(tr);
       });
-
       document.getElementById('modal').classList.remove('hidden');
       document.getElementById('modal').classList.add('flex');
     }
@@ -330,64 +206,30 @@
       document.getElementById('modal').classList.remove('flex');
     }
 
-    function saveAssignment(applyToWeekday = false) {
+    function saveAssignment() {
       const data = loadData(currentYear, currentMonth);
       const grid = emptyGrid();
-
-      document.querySelectorAll('#editBody input[data-type="name"]').forEach(input => {
-        const p = input.dataset.position;
-        const s = input.dataset.store;
-        const colorInput = input.parentElement.querySelector('input[data-type="color"]');
-        const boldCheck = input.parentElement.querySelector('input[data-type="bold"]');
-        grid[p][s] = {
-          name: input.value.trim(),
-          color: colorInput ? colorInput.value : '#000000',
-          bold: boldCheck ? boldCheck.checked : false
-        };
+      document.querySelectorAll('#editBody input').forEach(input => {
+        grid[input.dataset.position][input.dataset.store] = input.value.trim();
       });
-
       data[currentDateKey] = grid;
-
-      if (applyToWeekday) {
-        const date = new Date(currentDateKey);
-        const targetWeekday = date.getDay();
-        const year = currentYear;
-        const month = currentMonth;
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        for (let d = 1; d <= daysInMonth; d++) {
-          const checkDate = new Date(year, month, d);
-          if (checkDate.getDay() === targetWeekday) {
-            const key = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-            data[key] = JSON.parse(JSON.stringify(grid));
-          }
-        }
-      }
-
       saveData(currentYear, currentMonth, data);
       closeModal();
       loadCalendar();
     }
 
     function changeMonth(delta) {
-      let year = parseInt(document.getElementById('yearSelect').value);
-      let month = parseInt(document.getElementById('monthSelect').value);
-      month += delta;
-      if (month < 0) {
-        month = 11;
-        year--;
-      } else if (month > 11) {
-        month = 0;
-        year++;
-      }
-      document.getElementById('yearSelect').value = year;
-      document.getElementById('monthSelect').value = month;
+      let y = parseInt(document.getElementById('yearSelect').value);
+      let m = parseInt(document.getElementById('monthSelect').value);
+      m += delta;
+      if (m < 0) { m = 11; y--; }
+      else if (m > 11) { m = 0; y++; }
+      document.getElementById('yearSelect').value = y;
+      document.getElementById('monthSelect').value = m;
       loadCalendar();
     }
 
-    function printCalendar() {
-      window.print();
-    }
-
+    function printCalendar() { window.print(); }
     function clearAll() {
       if (confirm('이 달의 모든 근무 데이터를 삭제하시겠습니까?')) {
         localStorage.removeItem(getStorageKey(currentYear, currentMonth));
@@ -395,31 +237,22 @@
       }
     }
 
-    document.getElementById('modal').addEventListener('click', function(e) {
-      if (e.target === this) closeModal();
-    });
+    document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
-    document.addEventListener('keydown', function(e) {
+    document.addEventListener('keydown', e => {
       if (document.getElementById('modal').classList.contains('hidden')) return;
-      const inputs = Array.from(document.querySelectorAll('#editBody input[data-type="name"]'));
-      const current = document.activeElement;
-      if (!inputs.includes(current)) return;
-
-      const idx = inputs.indexOf(current);
+      const inputs = Array.from(document.querySelectorAll('#editBody input'));
+      const cur = document.activeElement;
+      if (!inputs.includes(cur)) return;
+      const idx = inputs.indexOf(cur);
       const cols = 5;
-      let nextIdx = idx;
-
-      if (e.key === 'ArrowRight') nextIdx = idx + 1;
-      else if (e.key === 'ArrowLeft') nextIdx = idx - 1;
-      else if (e.key === 'ArrowDown') nextIdx = idx + cols;
-      else if (e.key === 'ArrowUp') nextIdx = idx - cols;
+      let next = idx;
+      if (e.key === 'ArrowRight') next = idx + 1;
+      else if (e.key === 'ArrowLeft') next = idx - 1;
+      else if (e.key === 'ArrowDown') next = idx + cols;
+      else if (e.key === 'ArrowUp') next = idx - cols;
       else return;
-
-      if (nextIdx >= 0 && nextIdx < inputs.length) {
-        e.preventDefault();
-        inputs[nextIdx].focus();
-        inputs[nextIdx].select();
-      }
+      if (next >= 0 && next < inputs.length) { e.preventDefault(); inputs[next].focus(); inputs[next].select(); }
     });
 
     init();

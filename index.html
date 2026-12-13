@@ -53,7 +53,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.5</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.6</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       
@@ -108,7 +108,7 @@
 
   <!-- Modal -->
   <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
-    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-auto">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-3xl mx-4 max-h-[90vh] overflow-auto">
       <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
       <div class="overflow-x-auto">
         <table class="w-full text-sm border-collapse" id="editTable">
@@ -127,7 +127,8 @@
       </div>
       <div class="flex justify-end gap-2 mt-6">
         <button onclick="closeModal()" class="px-4 py-2 border rounded-lg">취소</button>
-        <button onclick="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">저장</button>
+        <button onclick="saveAssignment(false)" class="px-4 py-2 bg-gray-600 text-white rounded-lg">이 날만 저장</button>
+        <button onclick="saveAssignment(true)" class="px-4 py-2 bg-blue-600 text-white rounded-lg">이 요일 전체 적용</button>
       </div>
     </div>
   </div>
@@ -178,7 +179,7 @@
       const grid = {};
       POSITIONS.forEach(p => {
         grid[p] = {};
-        STORES.forEach(s => grid[p][s] = '');
+        STORES.forEach(s => grid[p][s] = {name:'', color:'#000000', bold:false});
       });
       return grid;
     }
@@ -233,7 +234,16 @@
         POSITIONS.forEach(p => {
           tableHtml += `<tr><th>${p}</th>`;
           STORES.forEach(s => {
-            const val = (grid[p] && grid[p][s]) ? grid[p][s] : '';
+            let val = '';
+            if (grid[p] && grid[p][s]) {
+              const item = grid[p][s];
+              if (typeof item === 'object') {
+                const style = `color:${item.color || '#000'};${item.bold ? 'font-weight:bold;' : ''}`;
+                val = `<span style="${style}">${item.name || ''}</span>`;
+              } else {
+                val = item;
+              }
+            }
             tableHtml += `<td>${val}</td>`;
           });
           tableHtml += `</tr>`;
@@ -270,13 +280,42 @@
         STORES.forEach(s => {
           const td = document.createElement('td');
           td.className = 'border p-1';
+          const container = document.createElement('div');
+          container.className = 'flex flex-col gap-0.5';
           const input = document.createElement('input');
           input.type = 'text';
-          input.className = 'w-full px-1 py-1 text-sm border-0 focus:ring-1 focus:ring-blue-400';
-          input.value = (grid[p] && grid[p][s]) ? grid[p][s] : '';
+          input.className = 'w-full px-1 py-0.5 text-sm border rounded';
+          input.dataset.type = 'name';
           input.dataset.position = p;
           input.dataset.store = s;
-          td.appendChild(input);
+          let item = (grid[p] && grid[p][s]) ? grid[p][s] : '';
+          if (typeof item === 'object') {
+            input.value = item.name || '';
+          } else {
+            input.value = item || '';
+          }
+          container.appendChild(input);
+
+          const styleRow = document.createElement('div');
+          styleRow.className = 'flex items-center gap-1 text-xs';
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.className = 'w-6 h-5';
+          colorInput.dataset.type = 'color';
+          colorInput.value = (typeof item === 'object' && item.color) ? item.color : '#000000';
+          styleRow.appendChild(colorInput);
+
+          const boldCheck = document.createElement('input');
+          boldCheck.type = 'checkbox';
+          boldCheck.dataset.type = 'bold';
+          boldCheck.checked = (typeof item === 'object' && item.bold) ? true : false;
+          styleRow.appendChild(boldCheck);
+          const boldLabel = document.createElement('span');
+          boldLabel.textContent = '굵게';
+          styleRow.appendChild(boldLabel);
+          container.appendChild(styleRow);
+
+          td.appendChild(container);
           tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -291,17 +330,39 @@
       document.getElementById('modal').classList.remove('flex');
     }
 
-    function saveAssignment() {
+    function saveAssignment(applyToWeekday = false) {
       const data = loadData(currentYear, currentMonth);
       const grid = emptyGrid();
 
-      document.querySelectorAll('#editBody input').forEach(input => {
+      document.querySelectorAll('#editBody input[data-type="name"]').forEach(input => {
         const p = input.dataset.position;
         const s = input.dataset.store;
-        grid[p][s] = input.value.trim();
+        const colorInput = input.parentElement.querySelector('input[data-type="color"]');
+        const boldCheck = input.parentElement.querySelector('input[data-type="bold"]');
+        grid[p][s] = {
+          name: input.value.trim(),
+          color: colorInput ? colorInput.value : '#000000',
+          bold: boldCheck ? boldCheck.checked : false
+        };
       });
 
       data[currentDateKey] = grid;
+
+      if (applyToWeekday) {
+        const date = new Date(currentDateKey);
+        const targetWeekday = date.getDay();
+        const year = currentYear;
+        const month = currentMonth;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const checkDate = new Date(year, month, d);
+          if (checkDate.getDay() === targetWeekday) {
+            const key = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            data[key] = JSON.parse(JSON.stringify(grid));
+          }
+        }
+      }
+
       saveData(currentYear, currentMonth, data);
       closeModal();
       loadCalendar();
@@ -338,10 +399,9 @@
       if (e.target === this) closeModal();
     });
 
-    // Arrow key navigation in modal table
     document.addEventListener('keydown', function(e) {
       if (document.getElementById('modal').classList.contains('hidden')) return;
-      const inputs = Array.from(document.querySelectorAll('#editBody input'));
+      const inputs = Array.from(document.querySelectorAll('#editBody input[data-type="name"]'));
       const current = document.activeElement;
       if (!inputs.includes(current)) return;
 

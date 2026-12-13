@@ -1,114 +1,65 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <script>
-    (function() {
-      const ua = navigator.userAgent.toLowerCase();
-      const isKakao = ua.includes('kakaotalk');
-      if (isKakao) {
-        const currentUrl = location.href;
-        if (ua.includes('android')) {
-          location.href = 'intent://' + currentUrl.replace(/https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
-        } else if (ua.includes('iphone') || ua.includes('ipad')) {
-          document.addEventListener('DOMContentLoaded', function() {
-            const banner = document.createElement('div');
-            banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#fee500;color:#000;padding:12px;text-align:center;z-index:9999;font-weight:bold;';
-            banner.innerHTML = '카카오톡 내장 브라우저입니다.<br><a href="' + currentUrl + '" target="_blank" style="color:#0066cc;text-decoration:underline;">Safari로 열기</a>';
-            document.body.prepend(banner);
-          });
-        }
-      }
-    })();
-  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>월간 근무표 캘린더</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    @media print {
-      .no-print { display: none !important; }
-      body { background: white; }
-      .calendar-day { break-inside: avoid; page-break-inside: avoid; }
-    }
+    @media print { .no-print { display: none !important; } body { background: white; } .calendar-day { break-inside: avoid; } }
     .calendar-day { min-height: 160px; }
     .day-table { font-size: 9px; border-collapse: collapse; width: 100%; }
     .day-table th, .day-table td { border: 1px solid #d1d5db; padding: 1px 2px; text-align: center; min-width: 28px; }
     .day-table th { background: #f3f4f6; font-weight: 600; }
     .day-num.sat { color: #2563eb; font-weight: bold; }
     .day-num.sun, .day-num.holiday { color: #dc2626; font-weight: bold; }
-    .store-사랑방 { background: #fef3c7; }
-    .store-IC { background: #dbeafe; }
-    .store-소사 { background: #dcfce7; }
-    .store-그린타운 { background: #fce7f3; }
-    .store-롯데 { background: #e0e7ff; }
+    .store-사랑방 { background: #fef3c7; } .store-IC { background: #dbeafe; } .store-소사 { background: #dcfce7; }
+    .store-그린타운 { background: #fce7f3; } .store-롯데 { background: #e0e7ff; }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
   <div id="passwordGate" class="fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-[100]">
     <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm text-center">
       <h2 class="text-2xl font-bold mb-4">비밀번호 입력</h2>
-      <input id="passwordInput" type="password" class="w-full border rounded-lg px-4 py-3 text-lg mb-4" placeholder="비밀번호" autofocus>
-      <button onclick="checkPassword()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700">확인</button>
+      <input id="passwordInput" type="password" class="w-full border rounded-lg px-4 py-3 text-lg mb-4" placeholder="비밀번호">
+      <button onclick="checkPassword()" class="w-full bg-blue-600 text-white py-3 rounded-lg">확인</button>
       <p id="passwordError" class="text-red-500 text-sm mt-3 hidden">비밀번호가 틀렸습니다.</p>
     </div>
   </div>
-
   <script>
     function checkPassword() {
-      const inputEl = document.getElementById('passwordInput');
-      const input = inputEl ? inputEl.value.trim() : '';
+      const input = document.getElementById('passwordInput').value.trim();
       if (input === '12345678') {
-        const gate = document.getElementById('passwordGate');
-        if (gate) gate.style.display = 'none';
+        document.getElementById('passwordGate').style.display = 'none';
         sessionStorage.setItem('duty_auth', 'ok');
       } else {
-        const err = document.getElementById('passwordError');
-        if (err) err.classList.remove('hidden');
-        if (inputEl) { inputEl.value = ''; inputEl.focus(); }
+        document.getElementById('passwordError').classList.remove('hidden');
       }
     }
-    document.addEventListener('DOMContentLoaded', () => {
-      const input = document.getElementById('passwordInput');
-      if (input) input.addEventListener('keydown', e => { if (e.key === 'Enter') checkPassword(); });
-      if (sessionStorage.getItem('duty_auth') === 'ok') {
-        const gate = document.getElementById('passwordGate');
-        if (gate) gate.style.display = 'none';
-      }
-    });
+    if (sessionStorage.getItem('duty_auth') === 'ok') document.getElementById('passwordGate').style.display = 'none';
   </script>
 
   <div class="max-w-7xl mx-auto p-4">
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
-        <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.4</span>
+        <h1 class="text-3xl font-bold text-gray-800">월간 근무표 캘린더</h1>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full">v2.5</span>
       </div>
-      <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
+      <p class="text-gray-600 mt-2">각 날짜 안의 표를 클릭하여 근무자를 입력하세요.</p>
       <div class="flex flex-wrap items-center gap-4 mt-6">
-        <button onclick="changeMonth(-1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg text-xl">←</button>
-        <div class="flex items-center gap-2">
-          <label class="font-medium">연도</label>
-          <select id="yearSelect" class="border rounded-lg px-3 py-2"></select>
-        </div>
-        <div class="flex items-center gap-2">
-          <label class="font-medium">월</label>
-          <select id="monthSelect" class="border rounded-lg px-3 py-2">
-            <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
-            <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
-            <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
-            <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
-          </select>
-        </div>
-        <button onclick="changeMonth(1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg text-xl">→</button>
-        <button onclick="printCalendar()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">인쇄 / PDF 저장</button>
-        <button onclick="exportData()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">데이터 내보내기</button>
-        <button onclick="document.getElementById('importFile').click()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">데이터 가져오기</button>
-        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
-        <button onclick="clearAll()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hover:bg-red-200">전체 초기화</button>
+        <button onclick="changeMonth(-1)" class="bg-gray-200 px-4 py-2 rounded-lg text-xl">←</button>
+        <select id="yearSelect" class="border rounded-lg px-3 py-2"></select>
+        <select id="monthSelect" class="border rounded-lg px-3 py-2">
+          <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
+          <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
+          <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
+          <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
+        </select>
+        <button onclick="changeMonth(1)" class="bg-gray-200 px-4 py-2 rounded-lg text-xl">→</button>
+        <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded-lg">인쇄</button>
       </div>
     </div>
-    <div class="text-center mb-4"><h2 id="calendarTitle" class="text-2xl font-bold text-gray-800"></h2></div>
+    <div class="text-center mb-4"><h2 id="calendarTitle" class="text-2xl font-bold"></h2></div>
     <div class="grid grid-cols-7 gap-1 mb-1 text-center font-semibold text-white text-sm">
       <div class="bg-blue-700 py-2 rounded">월</div><div class="bg-blue-700 py-2 rounded">화</div>
       <div class="bg-blue-700 py-2 rounded">수</div><div class="bg-blue-700 py-2 rounded">목</div>
@@ -118,262 +69,56 @@
     <div id="calendar" class="grid grid-cols-7 gap-1"></div>
   </div>
 
-  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
-    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-auto">
-      <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm border-collapse">
-          <thead>
-            <tr class="bg-gray-100">
-              <th class="border p-2"></th>
-              <th class="border p-2 store-사랑방">사랑방</th>
-              <th class="border p-2 store-IC">IC</th>
-              <th class="border p-2 store-소사">소사</th>
-              <th class="border p-2 store-그린타운">그린타운</th>
-              <th class="border p-2 store-롯데">롯데</th>
-            </tr>
-          </thead>
-          <tbody id="editBody"></tbody>
-        </table>
-      </div>
-      <div class="flex justify-end gap-2 mt-6">
-        <button onclick="closeModal()" class="px-4 py-2 border rounded-lg">취소</button>
-        <button onclick="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">저장</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    const STORES = ['사랑방', 'IC', '소사', '그린타운', '롯데'];
-    const POSITIONS = ['P1', 'P2', 'P3', 'P4'];
-    let currentYear, currentMonth, currentDateKey = null;
-
-    let supabase = null;
-    try {
-      if (window.supabase) {
-        const SUPABASE_URL = 'https://rfctnigrqzdqnpavwlyi.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w';
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      }
-    } catch(e) { console.warn('Supabase init failed', e); }
-
-    async function loadData(year, month) {
-      if (!supabase) return {};
-      const key = `${year}-${month}`;
-      const { data, error } = await supabase
-        .from('duty_schedules')
-        .select('data')
-        .eq('month_key', key)
-        .single();
-      if (error || !data) return {};
-      return data.data || {};
-    }
-
-    async function saveData(year, month, data) {
-      if (!supabase) return;
-      const key = `${year}-${month}`;
-      const { error } = await supabase
-        .from('duty_schedules')
-        .upsert({ month_key: key, data: data, updated_at: new Date().toISOString() }, { onConflict: 'month_key' });
-      if (error) console.error('Save error:', error);
-    }
+    const STORES = ['사랑방','IC','소사','그린타운','롯데'];
+    const POSITIONS = ['P1','P2','P3','P4'];
+    let currentYear, currentMonth;
 
     function init() {
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth();
       const yearSelect = document.getElementById('yearSelect');
-      for (let y = currentYear - 2; y <= currentYear + 3; y++) {
+      for (let y = currentYear-2; y <= currentYear+3; y++) {
         const opt = document.createElement('option');
         opt.value = y; opt.textContent = y + '년';
         if (y === currentYear) opt.selected = true;
         yearSelect.appendChild(opt);
       }
       document.getElementById('monthSelect').value = currentMonth;
-      yearSelect.addEventListener('change', loadCalendar);
-      document.getElementById('monthSelect').addEventListener('change', loadCalendar);
+      document.getElementById('yearSelect').onchange = loadCalendar;
+      document.getElementById('monthSelect').onchange = loadCalendar;
       loadCalendar();
     }
 
-    function emptyGrid() {
-      const g = {};
-      POSITIONS.forEach(p => { g[p] = {}; STORES.forEach(s => g[p][s] = ''); });
-      return g;
-    }
-
-    async function loadCalendar() {
+    function loadCalendar() {
       currentYear = parseInt(document.getElementById('yearSelect').value);
       currentMonth = parseInt(document.getElementById('monthSelect').value);
-      document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
-      const firstDay = new Date(currentYear, currentMonth, 1);
-      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-      let startDay = firstDay.getDay() - 1; if (startDay < 0) startDay = 6;
-      const data = await loadData(currentYear, currentMonth);
-      const calendar = document.getElementById('calendar');
-      calendar.innerHTML = '';
-      for (let i = 0; i < startDay; i++) {
-        const e = document.createElement('div'); e.className = 'calendar-day bg-gray-100 rounded'; calendar.appendChild(e);
+      document.getElementById('calendarTitle').textContent = currentYear + '년 ' + (currentMonth+1) + '월 근무표';
+      const first = new Date(currentYear, currentMonth, 1);
+      const days = new Date(currentYear, currentMonth+1, 0).getDate();
+      let start = first.getDay() - 1; if (start < 0) start = 6;
+      const cal = document.getElementById('calendar');
+      cal.innerHTML = '';
+      for (let i = 0; i < start; i++) {
+        const d = document.createElement('div'); d.className = 'bg-gray-100 rounded'; cal.appendChild(d);
       }
-      const holidays = ['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01','2026-05-05','2026-05-24','2026-06-06','2026-08-15','2026-09-24','2026-09-25','2026-09-26','2026-10-03','2026-10-09','2026-12-25'];
-      for (let day = 1; day <= daysInMonth; day++) {
-        const date = new Date(currentYear, currentMonth, day);
-        const dow = date.getDay();
-        const dateKey = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-        const grid = data[dateKey] || emptyGrid();
+      for (let day = 1; day <= days; day++) {
         const cell = document.createElement('div');
-        cell.className = 'calendar-day bg-white border rounded p-1 cursor-pointer hover:shadow-md transition text-xs';
-        if (dow === 0) cell.classList.add('bg-red-50');
-        if (dow === 6) cell.classList.add('bg-orange-50');
-        const dateStr = dateKey;
-        const isHoliday = holidays.includes(dateStr);
-        let dayClass = 'day-num';
-        if (isHoliday || dow === 0) dayClass += ' holiday';
-        else if (dow === 6) dayClass += ' sat';
-        let html = `<div class="${dayClass} font-bold text-sm mb-1 text-center">${day}</div><table class="day-table"><thead><tr><th></th>`;
-        STORES.forEach(s => html += `<th class="store-${s}">${s}</th>`);
-        html += `</tr></thead><tbody>`;
-        POSITIONS.forEach(p => {
-          html += `<tr><th>${p}</th>`;
-          STORES.forEach(s => {
-            let val = '';
-            if (grid[p] && grid[p][s]) {
-              const item = grid[p][s];
-              val = (typeof item === 'object') ? (item.name || '') : (item || '');
-            }
-            if (!val || val.trim() === '') {
-              val = '<span style="color:#dc2626;font-weight:bold;font-size:11px;">V</span>';
-            }
-            html += `<td>${val}</td>`;
-          });
-          html += `</tr>`;
-        });
-        html += `</tbody></table>`;
-        cell.innerHTML = html;
-        cell.onclick = () => openModal(dateKey, day);
-        calendar.appendChild(cell);
+        cell.className = 'bg-white border rounded p-1 text-xs';
+        cell.innerHTML = '<div class="font-bold text-center">' + day + '</div><div class="text-red-600 font-bold text-center">V</div>';
+        cal.appendChild(cell);
       }
     }
 
-    async function openModal(dateKey, day) {
-      currentDateKey = dateKey;
-      const data = await loadData(currentYear, currentMonth);
-      const grid = data[dateKey] || emptyGrid();
-      const dateObj = new Date(currentYear, currentMonth, day);
-      const weekdays = ['일','월','화','수','목','금','토'];
-      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth+1}월 ${day}일 (${weekdays[dateObj.getDay()]})`;
-      const tbody = document.getElementById('editBody');
-      tbody.innerHTML = '';
-      POSITIONS.forEach(p => {
-        const tr = document.createElement('tr');
-        const th = document.createElement('th'); th.className = 'border p-2 bg-gray-50'; th.textContent = p; tr.appendChild(th);
-        STORES.forEach(s => {
-          const td = document.createElement('td'); td.className = 'border p-1';
-          const input = document.createElement('input');
-          input.type = 'text'; input.className = 'w-full px-1 py-1 text-sm border rounded';
-          input.dataset.position = p; input.dataset.store = s;
-          let item = grid[p] && grid[p][s] ? grid[p][s] : '';
-          input.value = (typeof item === 'object') ? (item.name || '') : (item || '');
-          td.appendChild(input); tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-      document.getElementById('modal').classList.remove('hidden');
-      document.getElementById('modal').classList.add('flex');
-    }
-
-    function closeModal() {
-      document.getElementById('modal').classList.add('hidden');
-      document.getElementById('modal').classList.remove('flex');
-    }
-
-    async function saveAssignment(silent = false) {
-      const data = await loadData(currentYear, currentMonth);
-      const grid = emptyGrid();
-      document.querySelectorAll('#editBody input').forEach(input => {
-        grid[input.dataset.position][input.dataset.store] = input.value.trim();
-      });
-      data[currentDateKey] = grid;
-      await saveData(currentYear, currentMonth, data);
-      if (!silent) closeModal();
-      loadCalendar();
-    }
-
-    function changeMonth(delta) {
+    function changeMonth(d) {
       let y = parseInt(document.getElementById('yearSelect').value);
-      let m = parseInt(document.getElementById('monthSelect').value);
-      m += delta;
-      if (m < 0) { m = 11; y--; }
-      else if (m > 11) { m = 0; y++; }
+      let m = parseInt(document.getElementById('monthSelect').value) + d;
+      if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
       document.getElementById('yearSelect').value = y;
       document.getElementById('monthSelect').value = m;
       loadCalendar();
     }
-
-    function printCalendar() { window.print(); }
-    function clearAll() {
-      if (confirm('이 달의 모든 근무 데이터를 삭제하시겠습니까?')) {
-        localStorage.removeItem(getStorageKey(currentYear, currentMonth));
-        loadCalendar();
-      }
-    }
-
-    function exportData() {
-      loadData(currentYear, currentMonth).then(data => {
-        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `근무표_${currentYear}_${currentMonth+1}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-    }
-
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const imported = JSON.parse(e.target.result);
-          saveData(currentYear, currentMonth, imported).then(() => {
-            loadCalendar();
-            alert('데이터를 가져왔습니다.');
-          });
-        } catch (err) {
-          alert('파일 형식이 올바르지 않습니다.');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-
-    document.addEventListener('keydown', e => {
-      if (document.getElementById('modal').classList.contains('hidden')) return;
-      const inputs = Array.from(document.querySelectorAll('#editBody input'));
-      const cur = document.activeElement;
-      if (!inputs.includes(cur)) return;
-      const idx = inputs.indexOf(cur);
-      const cols = 5;
-      let next = idx;
-      if (e.key === 'ArrowRight') next = idx + 1;
-      else if (e.key === 'ArrowLeft') next = idx - 1;
-      else if (e.key === 'ArrowDown') next = idx + cols;
-      else if (e.key === 'ArrowUp') next = idx - cols;
-      else return;
-      if (next >= 0 && next < inputs.length) { e.preventDefault(); inputs[next].focus(); inputs[next].select(); }
-    });
-
-    document.addEventListener('input', function(e) {
-      if (e.target.closest('#editBody')) {
-        clearTimeout(window.autoSaveTimer);
-        window.autoSaveTimer = setTimeout(() => {
-          if (currentDateKey) saveAssignment(true);
-        }, 800);
-      }
-    });
 
     init();
   </script>

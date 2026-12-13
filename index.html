@@ -22,15 +22,10 @@
 <script>
 (function() {
   var ua = navigator.userAgent || '';
-  // KakaoTalk
   if (/KAKAOTALK/i.test(ua)) {
     var url = location.href;
     location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
     return;
-  }
-  // Other common in-app browsers (optional prompt)
-  if (/FBAN|FBAV|Instagram|Line|Naver/i.test(ua)) {
-    // Could show a toast, but for now just leave it
   }
 })();
 </script>
@@ -39,7 +34,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.4</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.5</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -93,11 +88,21 @@ function init() {
   draw();
 }
 
-function draw() {
+async function draw() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
   document.getElementById('ttl').textContent = y + '년 ' + (m + 1) + '월 근무표';
-  const data = getData(y, m);
+  let data = getData(y, m);
+  if (Object.keys(data).length === 0) {
+    try {
+      const mm = String(m+1).padStart(2,'0');
+      const res = await fetch('data/' + y + '-' + mm + '.json');
+      if (res.ok) {
+        data = await res.json();
+        setData(y, m, data);
+      }
+    } catch(e) {}
+  }
   const first = new Date(y, m, 1);
   const days = new Date(y, m + 1, 0).getDate();
   let start = first.getDay() - 1; if (start < 0) start = 6;

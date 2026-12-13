@@ -46,7 +46,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.6</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.7</span>
       </div>
       <p class="text-gray-600 mt-2">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       <div class="flex flex-wrap items-center gap-3 mt-6">
@@ -112,15 +112,19 @@
 
     async function loadData(y, m) {
       if (!supabase) return {};
-      const key = y + '-' + m;
-      const { data } = await supabase.from('duty_schedules').select('data').eq('month_key', key).single();
-      return (data && data.data) ? data.data : {};
+      try {
+        const key = y + '-' + m;
+        const { data } = await supabase.from('duty_schedules').select('data').eq('month_key', key).single();
+        return (data && data.data) ? data.data : {};
+      } catch(e) { return {}; }
     }
 
     async function saveData(y, m, data) {
       if (!supabase) return;
-      const key = y + '-' + m;
-      await supabase.from('duty_schedules').upsert({ month_key: key, data, updated_at: new Date().toISOString() }, { onConflict: 'month_key' });
+      try {
+        const key = y + '-' + m;
+        await supabase.from('duty_schedules').upsert({ month_key: key, data, updated_at: new Date().toISOString() }, { onConflict: 'month_key' });
+      } catch(e) { console.warn('Save failed'); }
     }
 
     function emptyGrid() {
@@ -130,10 +134,12 @@
     }
 
     function init() {
+      console.log('Init started');
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth();
       const ys = document.getElementById('yearSelect');
+      ys.innerHTML = '';
       for (let y = currentYear - 2; y <= currentYear + 3; y++) {
         const o = document.createElement('option');
         o.value = y; o.textContent = y + '년';
@@ -147,8 +153,8 @@
     }
 
     async function loadCalendar() {
-      currentYear = parseInt(document.getElementById('yearSelect').value);
-      currentMonth = parseInt(document.getElementById('monthSelect').value);
+      currentYear = parseInt(document.getElementById('yearSelect').value) || new Date().getFullYear();
+      currentMonth = parseInt(document.getElementById('monthSelect').value) || new Date().getMonth();
       document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
       const first = new Date(currentYear, currentMonth, 1);
       const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -243,7 +249,7 @@
       loadCalendar();
     }
 
-    init();
+    try { init(); } catch(e) { console.error('Init error:', e); document.getElementById('calendarTitle').textContent = '로딩 오류'; }
   </script>
 </body>
 </html>

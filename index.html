@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .day-table { font-size: 8px; width: 100%; border-collapse: collapse; }
 .day-table th, .day-table td { border: 1px solid #ddd; padding: 1px; text-align: center; }
@@ -22,7 +23,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.0</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.1</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -48,13 +49,38 @@
 const S = ['사랑방','IC','소사','그린타운','롯데'];
 const P = ['P1','P2','P3','P4'];
 
-function getData(y, m) {
+let supabase = null;
+try {
+  if (window.supabase) {
+    supabase = window.supabase.createClient(
+      'https://rfctnigrqzdqnpavwlyi.supabase.co',
+      'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
+    );
+  }
+} catch(e) {}
+
+async function getData(y, m) {
+  if (supabase) {
+    try {
+      const { data } = await supabase.from('duty_schedules').select('data').eq('month_key', y+'-'+m).single();
+      if (data && data.data) return data.data;
+    } catch(e) {}
+  }
   try {
     return JSON.parse(localStorage.getItem('duty_' + y + '_' + m) || '{}');
   } catch (e) { return {}; }
 }
-function setData(y, m, data) {
+async function setData(y, m, data) {
   localStorage.setItem('duty_' + y + '_' + m, JSON.stringify(data));
+  if (supabase) {
+    try {
+      await supabase.from('duty_schedules').upsert({
+        month_key: y+'-'+m,
+        data: data,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'month_key' });
+    } catch(e) {}
+  }
 }
 
 function init() {
@@ -76,11 +102,11 @@ function init() {
   draw();
 }
 
-function draw() {
+async function draw() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
   document.getElementById('ttl').textContent = y + '년 ' + (m + 1) + '월 근무표';
-  const data = getData(y, m);
+  const data = await getData(y, m);
   const first = new Date(y, m, 1);
   const days = new Date(y, m + 1, 0).getDate();
   let start = first.getDay() - 1; if (start < 0) start = 6;
@@ -122,12 +148,15 @@ function draw() {
   }
 }
 
-function edit(y, m, day) {
+async function edit(y, m, day) {
   const dateKey = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-  const data = getData(y, m);
+  const data = await getData(y, m);
   const grid = data[dateKey] || {};
-  let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:16px;border-radius:12px;max-width:90%;overflow:auto"><h3>' + day + '일</h3><table style="border-collapse:collapse;width:100%">';
-  html += '<tr><th></th>' + S.map(s => '<th>' + s + '</th>').join('') + '</tr>';
+  const dateObj = new Date(y, m, day);
+  const weekdays = ['일','월','화','수','목','금','토'];
+  const wd = weekdays[dateObj.getDay()];
+  let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:20px;border-radius:12px;max-width:90%;overflow:auto;box-shadow:0 10px 25px rgba(0,0,0,.2)"><h3 style="font-size:18px;font-weight:bold;margin-bottom:12px">' + (m+1) + '월 ' + day + '일 (' + wd + ')</h3><table style="border-collapse:collapse;width:100%;font-size:14px">';
+  html += '<tr><th style="padding:6px"></th>' + S.map(s => '<th class="store-' + s + '" style="padding:6px">' + s + '</th>').join('') + '</tr>';
   P.forEach(p => {
     html += '<tr><th>' + p + '</th>';
     S.forEach(s => {
@@ -141,15 +170,15 @@ function edit(y, m, day) {
   document.body.insertAdjacentHTML('beforeend', html);
 }
 
-function saveEdit(y, m, dateKey) {
-  const data = getData(y, m);
+async function saveEdit(y, m, dateKey) {
+  const data = await getData(y, m);
   const grid = {};
   document.querySelectorAll('#modal input').forEach(inp => {
     if (!grid[inp.dataset.p]) grid[inp.dataset.p] = {};
     grid[inp.dataset.p][inp.dataset.s] = inp.value;
   });
   data[dateKey] = grid;
-  setData(y, m, data);
+  await setData(y, m, data);
   document.getElementById('modal').remove();
   draw();
 }
@@ -157,12 +186,13 @@ function saveEdit(y, m, dateKey) {
 function exportJson() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
-  const data = getData(y, m);
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = '근무표_' + y + '_' + (m + 1) + '.json';
-  a.click();
+  getData(y, m).then(data => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '근무표_' + y + '_' + (m + 1) + '.json';
+    a.click();
+  });
 }
 
 function importJson(e) {
@@ -174,9 +204,10 @@ function importJson(e) {
       const json = JSON.parse(ev.target.result);
       const y = +document.getElementById('y').value;
       const m = +document.getElementById('m').value;
-      setData(y, m, json);
-      draw();
-      alert('데이터를 가져왔습니다.');
+      setData(y, m, json).then(() => {
+        draw();
+        alert('데이터를 가져왔습니다.');
+      });
     } catch (err) {
       alert('파일 오류');
     }

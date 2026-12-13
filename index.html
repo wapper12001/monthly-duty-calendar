@@ -22,7 +22,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.0</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.3</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -126,8 +126,11 @@ function edit(y, m, day) {
   const dateKey = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
   const data = getData(y, m);
   const grid = data[dateKey] || {};
-  let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:16px;border-radius:12px;max-width:90%;overflow:auto"><h3>' + day + '일</h3><table style="border-collapse:collapse;width:100%">';
-  html += '<tr><th></th>' + S.map(s => '<th>' + s + '</th>').join('') + '</tr>';
+  const dateObj = new Date(y, m, day);
+  const weekdays = ['일','월','화','수','목','금','토'];
+  const wd = weekdays[dateObj.getDay()];
+  let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:20px;border-radius:12px;max-width:90%;overflow:auto;box-shadow:0 10px 25px rgba(0,0,0,.2)"><h3 style="font-size:18px;font-weight:bold;margin-bottom:12px">' + (m+1) + '월 ' + day + '일 (' + wd + ')</h3><table style="border-collapse:collapse;width:100%;font-size:14px">';
+  html += '<tr><th style="padding:6px"></th>' + S.map(s => '<th class="store-' + s + '" style="padding:6px;font-weight:bold">' + s + '</th>').join('') + '</tr>';
   P.forEach(p => {
     html += '<tr><th>' + p + '</th>';
     S.forEach(s => {

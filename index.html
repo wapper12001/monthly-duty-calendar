@@ -18,9 +18,9 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v1.4 (복구)</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v1.8</span>
     </div>
-    <div class="flex gap-2 mt-4 items-center">
+    <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
       <select id="year" class="border rounded px-2 py-1"></select>
       <select id="month" class="border rounded px-2 py-1">
@@ -30,6 +30,9 @@
         <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
       </select>
       <button onclick="move(1)" class="bg-gray-200 px-3 py-1 rounded">→</button>
+      <button onclick="exportData()" class="bg-green-600 text-white px-3 py-1 rounded text-sm">데이터 내보내기</button>
+      <button onclick="document.getElementById('imp').click()" class="bg-purple-600 text-white px-3 py-1 rounded text-sm">데이터 가져오기</button>
+      <input type="file" id="imp" accept=".json" class="hidden" onchange="importData(event)">
     </div>
   </div>
   <h2 id="title" class="text-xl font-bold text-center mb-2"></h2>
@@ -127,6 +130,33 @@ function saveEdit(dateKey){
   save(y,m,data);
   document.querySelector('div[style*="position:fixed"]').remove();
   draw();
+}
+function exportData(){
+  const y=+document.getElementById('year').value;
+  const m=+document.getElementById('month').value;
+  const data=load(y,m);
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='근무표_'+y+'_'+(m+1)+'.json';
+  a.click();
+}
+function importData(e){
+  const file=e.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const json=JSON.parse(ev.target.result);
+      const y=+document.getElementById('year').value;
+      const m=+document.getElementById('month').value;
+      save(y,m,json);
+      draw();
+      alert('데이터를 가져왔습니다.');
+    }catch(err){alert('파일 오류');}
+  };
+  reader.readAsText(file);
+  e.target.value='';
 }
 function move(d){
   let y=+document.getElementById('year').value;

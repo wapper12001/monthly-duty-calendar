@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>월간 근무표 캘린더</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @media print { .no-print { display: none !important; } body { background: white; } .calendar-day { break-inside: avoid; } }
-    .calendar-day { min-height: 160px; }
-    .day-table { font-size: 9px; border-collapse: collapse; width: 100%; }
-    .day-table th, .day-table td { border: 1px solid #d1d5db; padding: 1px 2px; text-align: center; min-width: 28px; }
+    .calendar-day { min-height: 140px; }
+    .day-table { font-size: 8px; border-collapse: collapse; width: 100%; }
+    .day-table th, .day-table td { border: 1px solid #d1d5db; padding: 1px; text-align: center; }
     .day-table th { background: #f3f4f6; font-weight: 600; }
     .day-num.sat { color: #2563eb; font-weight: bold; }
     .day-num.sun, .day-num.holiday { color: #dc2626; font-weight: bold; }
-    .store-사랑방 { background: #fef3c7; } .store-IC { background: #dbeafe; } .store-소사 { background: #dcfce7; }
-    .store-그린타운 { background: #fce7f3; } .store-롯데 { background: #e0e7ff; }
+    .store-사랑방 { background: #fef3c7; }
+    .store-IC { background: #dbeafe; }
+    .store-소사 { background: #dcfce7; }
+    .store-그린타운 { background: #fce7f3; }
+    .store-롯데 { background: #e0e7ff; }
   </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
@@ -28,8 +32,7 @@
   </div>
   <script>
     function checkPassword() {
-      const input = document.getElementById('passwordInput').value.trim();
-      if (input === '12345678') {
+      if (document.getElementById('passwordInput').value.trim() === '12345678') {
         document.getElementById('passwordGate').style.display = 'none';
         sessionStorage.setItem('duty_auth', 'ok');
       } else {
@@ -43,11 +46,11 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full">v2.5</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.6</span>
       </div>
-      <p class="text-gray-600 mt-2">각 날짜 안의 표를 클릭하여 근무자를 입력하세요.</p>
-      <div class="flex flex-wrap items-center gap-4 mt-6">
-        <button onclick="changeMonth(-1)" class="bg-gray-200 px-4 py-2 rounded-lg text-xl">←</button>
+      <p class="text-gray-600 mt-2">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
+      <div class="flex flex-wrap items-center gap-3 mt-6">
+        <button onclick="changeMonth(-1)" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-xl">←</button>
         <select id="yearSelect" class="border rounded-lg px-3 py-2"></select>
         <select id="monthSelect" class="border rounded-lg px-3 py-2">
           <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
@@ -55,11 +58,11 @@
           <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
           <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
         </select>
-        <button onclick="changeMonth(1)" class="bg-gray-200 px-4 py-2 rounded-lg text-xl">→</button>
-        <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded-lg">인쇄</button>
+        <button onclick="changeMonth(1)" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-xl">→</button>
+        <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded-lg">인쇄 / PDF 저장</button>
       </div>
     </div>
-    <div class="text-center mb-4"><h2 id="calendarTitle" class="text-2xl font-bold"></h2></div>
+    <div class="text-center mb-4"><h2 id="calendarTitle" class="text-2xl font-bold text-gray-800"></h2></div>
     <div class="grid grid-cols-7 gap-1 mb-1 text-center font-semibold text-white text-sm">
       <div class="bg-blue-700 py-2 rounded">월</div><div class="bg-blue-700 py-2 rounded">화</div>
       <div class="bg-blue-700 py-2 rounded">수</div><div class="bg-blue-700 py-2 rounded">목</div>
@@ -69,51 +72,171 @@
     <div id="calendar" class="grid grid-cols-7 gap-1"></div>
   </div>
 
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-auto">
+      <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
+      <table class="w-full text-sm border-collapse">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border p-2"></th>
+            <th class="border p-2 store-사랑방">사랑방</th>
+            <th class="border p-2 store-IC">IC</th>
+            <th class="border p-2 store-소사">소사</th>
+            <th class="border p-2 store-그린타운">그린타운</th>
+            <th class="border p-2 store-롯데">롯데</th>
+          </tr>
+        </thead>
+        <tbody id="editBody"></tbody>
+      </table>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="closeModal()" class="px-4 py-2 border rounded-lg">취소</button>
+        <button onclick="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">저장</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORES = ['사랑방','IC','소사','그린타운','롯데'];
-    const POSITIONS = ['P1','P2','P3','P4'];
-    let currentYear, currentMonth;
+    const STORES = ['사랑방', 'IC', '소사', '그린타운', '롯데'];
+    const POSITIONS = ['P1', 'P2', 'P3', 'P4'];
+    let currentYear, currentMonth, currentDateKey = null;
+    let supabase = null;
+
+    try {
+      if (window.supabase) {
+        supabase = window.supabase.createClient(
+          'https://rfctnigrqzdqnpavwlyi.supabase.co',
+          'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
+        );
+      }
+    } catch (e) { console.warn('Supabase load failed'); }
+
+    async function loadData(y, m) {
+      if (!supabase) return {};
+      const key = y + '-' + m;
+      const { data } = await supabase.from('duty_schedules').select('data').eq('month_key', key).single();
+      return (data && data.data) ? data.data : {};
+    }
+
+    async function saveData(y, m, data) {
+      if (!supabase) return;
+      const key = y + '-' + m;
+      await supabase.from('duty_schedules').upsert({ month_key: key, data, updated_at: new Date().toISOString() }, { onConflict: 'month_key' });
+    }
+
+    function emptyGrid() {
+      const g = {};
+      POSITIONS.forEach(p => { g[p] = {}; STORES.forEach(s => g[p][s] = ''); });
+      return g;
+    }
 
     function init() {
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth();
-      const yearSelect = document.getElementById('yearSelect');
-      for (let y = currentYear-2; y <= currentYear+3; y++) {
-        const opt = document.createElement('option');
-        opt.value = y; opt.textContent = y + '년';
-        if (y === currentYear) opt.selected = true;
-        yearSelect.appendChild(opt);
+      const ys = document.getElementById('yearSelect');
+      for (let y = currentYear - 2; y <= currentYear + 3; y++) {
+        const o = document.createElement('option');
+        o.value = y; o.textContent = y + '년';
+        if (y === currentYear) o.selected = true;
+        ys.appendChild(o);
       }
       document.getElementById('monthSelect').value = currentMonth;
-      document.getElementById('yearSelect').onchange = loadCalendar;
+      ys.onchange = loadCalendar;
       document.getElementById('monthSelect').onchange = loadCalendar;
       loadCalendar();
     }
 
-    function loadCalendar() {
+    async function loadCalendar() {
       currentYear = parseInt(document.getElementById('yearSelect').value);
       currentMonth = parseInt(document.getElementById('monthSelect').value);
-      document.getElementById('calendarTitle').textContent = currentYear + '년 ' + (currentMonth+1) + '월 근무표';
+      document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
       const first = new Date(currentYear, currentMonth, 1);
-      const days = new Date(currentYear, currentMonth+1, 0).getDate();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
       let start = first.getDay() - 1; if (start < 0) start = 6;
+      const data = await loadData(currentYear, currentMonth);
       const cal = document.getElementById('calendar');
       cal.innerHTML = '';
       for (let i = 0; i < start; i++) {
-        const d = document.createElement('div'); d.className = 'bg-gray-100 rounded'; cal.appendChild(d);
+        const e = document.createElement('div'); e.className = 'bg-gray-100 rounded'; cal.appendChild(e);
       }
-      for (let day = 1; day <= days; day++) {
+      const holidays = ['2026-01-01','2026-03-01','2026-05-05','2026-06-06','2026-08-15','2026-10-03','2026-10-09','2026-12-25'];
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(currentYear, currentMonth, day);
+        const dow = date.getDay();
+        const dateKey = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const grid = data[dateKey] || emptyGrid();
         const cell = document.createElement('div');
-        cell.className = 'bg-white border rounded p-1 text-xs';
-        cell.innerHTML = '<div class="font-bold text-center">' + day + '</div><div class="text-red-600 font-bold text-center">V</div>';
+        cell.className = 'calendar-day bg-white border rounded p-1 cursor-pointer hover:shadow text-xs';
+        if (dow === 0) cell.classList.add('bg-red-50');
+        if (dow === 6) cell.classList.add('bg-orange-50');
+        let dayClass = 'day-num font-bold text-center';
+        if (dow === 0 || holidays.includes(dateKey)) dayClass += ' holiday';
+        else if (dow === 6) dayClass += ' sat';
+        let html = `<div class="${dayClass}">${day}</div><table class="day-table"><thead><tr><th></th>`;
+        STORES.forEach(s => html += `<th class="store-${s}">${s}</th>`);
+        html += '</tr></thead><tbody>';
+        POSITIONS.forEach(p => {
+          html += `<tr><th>${p}</th>`;
+          STORES.forEach(s => {
+            let val = (grid[p] && grid[p][s]) ? grid[p][s] : '';
+            if (!val) val = '<span style="color:#dc2626;font-weight:bold;">V</span>';
+            html += `<td>${val}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+        cell.innerHTML = html;
+        cell.onclick = () => openModal(dateKey, day);
         cal.appendChild(cell);
       }
     }
 
-    function changeMonth(d) {
+    async function openModal(dateKey, day) {
+      currentDateKey = dateKey;
+      const data = await loadData(currentYear, currentMonth);
+      const grid = data[dateKey] || emptyGrid();
+      const dateObj = new Date(currentYear, currentMonth, day);
+      const weekdays = ['일','월','화','수','목','금','토'];
+      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth+1}월 ${day}일 (${weekdays[dateObj.getDay()]})`;
+      const tbody = document.getElementById('editBody');
+      tbody.innerHTML = '';
+      POSITIONS.forEach(p => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th'); th.className = 'border p-2 bg-gray-50'; th.textContent = p; tr.appendChild(th);
+        STORES.forEach(s => {
+          const td = document.createElement('td'); td.className = 'border p-1';
+          const input = document.createElement('input');
+          input.type = 'text'; input.className = 'w-full px-1 py-1 text-sm border rounded';
+          input.dataset.p = p; input.dataset.s = s;
+          input.value = (grid[p] && grid[p][s]) ? grid[p][s] : '';
+          td.appendChild(input); tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+    }
+
+    async function saveAssignment() {
+      const data = await loadData(currentYear, currentMonth);
+      const grid = emptyGrid();
+      document.querySelectorAll('#editBody input').forEach(inp => {
+        grid[inp.dataset.p][inp.dataset.s] = inp.value.trim();
+      });
+      data[currentDateKey] = grid;
+      await saveData(currentYear, currentMonth, data);
+      closeModal();
+      loadCalendar();
+    }
+
+    function changeMonth(delta) {
       let y = parseInt(document.getElementById('yearSelect').value);
-      let m = parseInt(document.getElementById('monthSelect').value) + d;
+      let m = parseInt(document.getElementById('monthSelect').value) + delta;
       if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
       document.getElementById('yearSelect').value = y;
       document.getElementById('monthSelect').value = m;

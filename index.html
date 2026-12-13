@@ -29,6 +29,15 @@
       background: #f3f4f6;
       font-weight: 600;
     }
+    .day-num.sat { color: #2563eb; font-weight: bold; }
+    .day-num.sun { color: #dc2626; font-weight: bold; }
+    .day-num.holiday { color: #dc2626; font-weight: bold; }
+    .store-사랑방 { background: #fef3c7; }
+    .store-IC { background: #dbeafe; }
+    .store-소사 { background: #dcfce7; }
+    .store-그린타운 { background: #fce7f3; }
+    .store-롯데 { background: #e0e7ff; }
+    .name-color { font-weight: 500; }
     .day-table td.editable {
       cursor: pointer;
       min-height: 16px;
@@ -44,7 +53,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.4</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.5</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       
@@ -106,11 +115,11 @@
           <thead>
             <tr class="bg-gray-100">
               <th class="border p-2"></th>
-              <th class="border p-2">사랑방</th>
-              <th class="border p-2">IC</th>
-              <th class="border p-2">소사</th>
-              <th class="border p-2">그린타운</th>
-              <th class="border p-2">롯데</th>
+              <th class="border p-2 store-사랑방">사랑방</th>
+              <th class="border p-2 store-IC">IC</th>
+              <th class="border p-2 store-소사">소사</th>
+              <th class="border p-2 store-그린타운">그린타운</th>
+              <th class="border p-2 store-롯데">롯데</th>
             </tr>
           </thead>
           <tbody id="editBody"></tbody>
@@ -208,9 +217,17 @@
         if (dayOfWeek === 0) cell.classList.add('bg-red-50');
         if (dayOfWeek === 6) cell.classList.add('bg-orange-50');
 
-        let tableHtml = `<div class="font-bold text-sm mb-1 text-center">${day}</div>`;
+        const isSat = dayOfWeek === 6;
+        const isSun = dayOfWeek === 0;
+        const holidays = ['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01','2026-05-05','2026-05-24','2026-06-06','2026-08-15','2026-09-24','2026-09-25','2026-09-26','2026-10-03','2026-10-09','2026-12-25'];
+        const dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const isHoliday = holidays.includes(dateStr);
+        let dayClass = 'day-num';
+        if (isHoliday || isSun) dayClass += ' holiday';
+        else if (isSat) dayClass += ' sat';
+        let tableHtml = `<div class="${dayClass} font-bold text-sm mb-1 text-center">${day}</div>`;
         tableHtml += `<table class="day-table"><thead><tr><th></th>`;
-        STORES.forEach(s => tableHtml += `<th>${s}</th>`);
+        STORES.forEach(s => tableHtml += `<th class="store-${s}">${s}</th>`);
         tableHtml += `</tr></thead><tbody>`;
 
         POSITIONS.forEach(p => {
@@ -329,7 +346,7 @@
       if (!inputs.includes(current)) return;
 
       const idx = inputs.indexOf(current);
-      const cols = 5; // number of stores
+      const cols = 5;
       let nextIdx = idx;
 
       if (e.key === 'ArrowRight') nextIdx = idx + 1;

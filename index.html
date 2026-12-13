@@ -23,7 +23,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.1</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.2</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -51,13 +51,14 @@ const P = ['P1','P2','P3','P4'];
 
 let supabase = null;
 try {
-  if (window.supabase) {
+  if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
     supabase = window.supabase.createClient(
       'https://rfctnigrqzdqnpavwlyi.supabase.co',
       'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
     );
+    console.log('Supabase ready');
   }
-} catch(e) {}
+} catch(e) { console.warn('Supabase init error', e); }
 
 async function getData(y, m) {
   if (supabase) {
@@ -103,6 +104,7 @@ function init() {
 }
 
 async function draw() {
+  try {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
   document.getElementById('ttl').textContent = y + '년 ' + (m + 1) + '월 근무표';
@@ -145,6 +147,10 @@ async function draw() {
     cell.innerHTML = html;
     cell.onclick = () => edit(y, m, day);
     cal.appendChild(cell);
+  }
+  } catch(err) {
+    console.error('Draw error', err);
+    document.getElementById('ttl').textContent = '로딩 중 오류 발생';
   }
 }
 

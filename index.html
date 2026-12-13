@@ -34,7 +34,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.7</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.8</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -137,7 +137,7 @@ async function draw() {
       S.forEach(s => {
         let val = (grid[p] && grid[p][s]) || '';
         if (typeof val === 'object') val = val.name || '';
-        html += '<td>' + (val || '<span style="color:#dc2626;font-weight:bold">V</span>') + '</td>';
+        html += '<td>' + (val || '') + '</td>';
       });
       html += '</tr>';
     });
@@ -188,7 +188,7 @@ function saveEdit(y, m, dateKey) {
 }
 
 function applyThisWeekday(y, m, sourceDateKey) {
-  if (!confirm('이 요일의 패턴을 다른 주에도 적용하시겠습니까?\n(이미 채워진 날짜는 유지됩니다)')) return;
+  if (!confirm('이 요일의 패턴을 다른 주에도 적용하시겠습니까?\n(이미 채워진 날짜도 덮어씁니다)')) return;
   applyWeekdayPattern(y, m, sourceDateKey);
   document.getElementById('modal').remove();
   draw();
@@ -214,7 +214,7 @@ function applyWeekdayPattern(y, m, sourceDateKey) {
     const date = new Date(y, m, day);
     if (date.getDay() === sourceDow) {
       const dateKey = y + '-' + String(m+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
-      if (dateKey !== sourceDateKey && !data[dateKey]) {
+      if (dateKey !== sourceDateKey) {
         data[dateKey] = JSON.parse(JSON.stringify(source));
       }
     }

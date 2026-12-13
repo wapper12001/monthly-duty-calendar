@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>월간 근무표 캘린더</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; }
+      .calendar-day { break-inside: avoid; }
+    }
+    .calendar-day {
+      min-height: 110px;
+    }
+    .assignment {
+      font-size: 0.75rem;
+      line-height: 1.2;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-6xl mx-auto p-4">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
+      <p class="text-gray-600">해당 날짜를 클릭하여 P1 ~ P4 근무자(사랑방, IC, 소사 등)를 입력하세요. 데이터는 브라우저에 자동 저장됩니다.</p>
+      
+      <div class="flex flex-wrap items-center gap-4 mt-6">
+        <div class="flex items-center gap-2">
+          <label class="font-medium">연도</label>
+          <select id="yearSelect" class="border rounded-lg px-3 py-2"></select>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="font-medium">월</label>
+          <select id="monthSelect" class="border rounded-lg px-3 py-2">
+            <option value="0">1월</option>
+            <option value="1">2월</option>
+            <option value="2">3월</option>
+            <option value="3">4월</option>
+            <option value="4">5월</option>
+            <option value="5">6월</option>
+            <option value="6">7월</option>
+            <option value="7">8월</option>
+            <option value="8">9월</option>
+            <option value="9">10월</option>
+            <option value="10">11월</option>
+            <option value="11">12월</option>
+          </select>
+        </div>
+        <button onclick="printCalendar()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">인쇄 / PDF 저장</button>
+        <button onclick="clearAll()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hover:bg-red-200">전체 초기화</button>
+      </div>
+    </div>
+
+    <!-- Calendar Title (print friendly) -->
+    <div class="text-center mb-4">
+      <h2 id="calendarTitle" class="text-2xl font-bold text-gray-800"></h2>
+    </div>
+
+    <!-- Weekday Header -->
+    <div class="grid grid-cols-7 gap-1 mb-1 text-center font-semibold text-white">
+      <div class="bg-blue-700 py-2 rounded">월</div>
+      <div class="bg-blue-700 py-2 rounded">화</div>
+      <div class="bg-blue-700 py-2 rounded">수</div>
+      <div class="bg-blue-700 py-2 rounded">목</div>
+      <div class="bg-blue-700 py-2 rounded">금</div>
+      <div class="bg-orange-500 py-2 rounded">토</div>
+      <div class="bg-red-500 py-2 rounded">일</div>
+    </div>
+
+    <!-- Calendar Grid -->
+    <div id="calendar" class="grid grid-cols-7 gap-1"></div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
+    <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
+      <h3 id="modalTitle" class="text-xl font-bold mb-4"></h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">P1 (예: 사랑방)</label>
+          <input id="p1" type="text" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="사랑방">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">P2 (예: IC)</label>
+          <input id="p2" type="text" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="IC">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">P3 (예: 소사)</label>
+          <input id="p3" type="text" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="소사">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">P4</label>
+          <input id="p4" type="text" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="추가 담당">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="closeModal()" class="px-4 py-2 border rounded-lg">취소</button>
+        <button onclick="saveAssignment()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentYear, currentMonth;
+    let currentDateKey = null;
+
+    // Initialize
+    function init() {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+
+      // Year select
+      const yearSelect = document.getElementById('yearSelect');
+      for (let y = currentYear - 2; y <= currentYear + 3; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y + '년';
+        if (y === currentYear) opt.selected = true;
+        yearSelect.appendChild(opt);
+      }
+
+      document.getElementById('monthSelect').value = currentMonth;
+
+      yearSelect.addEventListener('change', loadCalendar);
+      document.getElementById('monthSelect').addEventListener('change', loadCalendar);
+
+      loadCalendar();
+    }
+
+    function getStorageKey(year, month) {
+      return `duty_${year}_${month}`;
+    }
+
+    function loadData(year, month) {
+      const key = getStorageKey(year, month);
+      const saved = localStorage.getItem(key);
+      return saved ? JSON.parse(saved) : {};
+    }
+
+    function saveData(year, month, data) {
+      const key = getStorageKey(year, month);
+      localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadCalendar() {
+      currentYear = parseInt(document.getElementById('yearSelect').value);
+      currentMonth = parseInt(document.getElementById('monthSelect').value);
+
+      document.getElementById('calendarTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 근무표`;
+
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const lastDay = new Date(currentYear, currentMonth + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      
+      // Monday = 0 ... Sunday = 6
+      let startDay = firstDay.getDay() - 1;
+      if (startDay < 0) startDay = 6;
+
+      const data = loadData(currentYear, currentMonth);
+      const calendar = document.getElementById('calendar');
+      calendar.innerHTML = '';
+
+      // Empty cells before first day
+      for (let i = 0; i < startDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'calendar-day bg-gray-100 rounded';
+        calendar.appendChild(empty);
+      }
+
+      // Days
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(currentYear, currentMonth, day);
+        const dayOfWeek = date.getDay(); // 0=Sun
+        const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const assignment = data[dateKey] || {};
+
+        const cell = document.createElement('div');
+        cell.className = 'calendar-day bg-white border rounded p-2 cursor-pointer hover:bg-blue-50 transition';
+        
+        // Weekend coloring
+        if (dayOfWeek === 0) cell.classList.add('bg-red-50');
+        if (dayOfWeek === 6) cell.classList.add('bg-orange-50');
+
+        let html = `<div class="font-bold text-lg">${day}</div><div class="assignment mt-1 space-y-0.5">`;
+        if (assignment.p1) html += `<div class="text-blue-700">P1: ${assignment.p1}</div>`;
+        if (assignment.p2) html += `<div class="text-green-700">P2: ${assignment.p2}</div>`;
+        if (assignment.p3) html += `<div class="text-purple-700">P3: ${assignment.p3}</div>`;
+        if (assignment.p4) html += `<div class="text-gray-700">P4: ${assignment.p4}</div>`;
+        html += '</div>';
+
+        cell.innerHTML = html;
+        cell.onclick = () => openModal(dateKey, day);
+        calendar.appendChild(cell);
+      }
+    }
+
+    function openModal(dateKey, day) {
+      currentDateKey = dateKey;
+      const data = loadData(currentYear, currentMonth);
+      const assignment = data[dateKey] || {};
+
+      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 ${day}일`;
+      document.getElementById('p1').value = assignment.p1 || '';
+      document.getElementById('p2').value = assignment.p2 || '';
+      document.getElementById('p3').value = assignment.p3 || '';
+      document.getElementById('p4').value = assignment.p4 || '';
+
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+    }
+
+    function saveAssignment() {
+      const data = loadData(currentYear, currentMonth);
+      data[currentDateKey] = {
+        p1: document.getElementById('p1').value.trim(),
+        p2: document.getElementById('p2').value.trim(),
+        p3: document.getElementById('p3').value.trim(),
+        p4: document.getElementById('p4').value.trim()
+      };
+      saveData(currentYear, currentMonth, data);
+      closeModal();
+      loadCalendar();
+    }
+
+    function printCalendar() {
+      window.print();
+    }
+
+    function clearAll() {
+      if (confirm('이 달의 모든 근무 데이터를 삭제하시겠습니까?')) {
+        localStorage.removeItem(getStorageKey(currentYear, currentMonth));
+        loadCalendar();
+      }
+    }
+
+    // Close modal on background click
+    document.getElementById('modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    init();
+  </script>
+</body>
+</html>

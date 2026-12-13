@@ -82,7 +82,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.3</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v2.4</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       <div class="flex flex-wrap items-center gap-4 mt-6">
@@ -148,11 +148,17 @@
     const POSITIONS = ['P1', 'P2', 'P3', 'P4'];
     let currentYear, currentMonth, currentDateKey = null;
 
-    const SUPABASE_URL = 'https://rfctnigrqzdqnpavwlyi.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w';
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let supabase = null;
+    try {
+      if (window.supabase) {
+        const SUPABASE_URL = 'https://rfctnigrqzdqnpavwlyi.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w';
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch(e) { console.warn('Supabase init failed', e); }
 
     async function loadData(year, month) {
+      if (!supabase) return {};
       const key = `${year}-${month}`;
       const { data, error } = await supabase
         .from('duty_schedules')
@@ -164,6 +170,7 @@
     }
 
     async function saveData(year, month, data) {
+      if (!supabase) return;
       const key = `${year}-${month}`;
       const { error } = await supabase
         .from('duty_schedules')

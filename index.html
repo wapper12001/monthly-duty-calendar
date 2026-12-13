@@ -29,7 +29,7 @@
     <div class="bg-white rounded-xl shadow-sm p-6 mb-6 no-print">
       <div class="flex items-center justify-between">
         <h1 class="text-3xl font-bold text-gray-800 mb-2">월간 근무표 캘린더</h1>
-        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.7</span>
+        <span class="text-sm bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">v1.8</span>
       </div>
       <p class="text-gray-600">각 날짜 안의 표를 클릭하여 근무자를 입력하세요. (세로: P1~P4 / 가로: 사랑방·IC·소사·그린타운·롯데)</p>
       <div class="flex flex-wrap items-center gap-4 mt-6">
@@ -49,6 +49,9 @@
         </div>
         <button onclick="changeMonth(1)" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg text-xl">→</button>
         <button onclick="printCalendar()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">인쇄 / PDF 저장</button>
+        <button onclick="exportData()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">데이터 내보내기</button>
+        <button onclick="document.getElementById('importFile').click()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">데이터 가져오기</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
         <button onclick="clearAll()" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hover:bg-red-200">전체 초기화</button>
       </div>
     </div>
@@ -235,6 +238,35 @@
         localStorage.removeItem(getStorageKey(currentYear, currentMonth));
         loadCalendar();
       }
+    }
+
+    function exportData() {
+      const data = loadData(currentYear, currentMonth);
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `근무표_${currentYear}_${currentMonth+1}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          saveData(currentYear, currentMonth, imported);
+          loadCalendar();
+          alert('데이터를 가져왔습니다.');
+        } catch (err) {
+          alert('파일 형식이 올바르지 않습니다.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });

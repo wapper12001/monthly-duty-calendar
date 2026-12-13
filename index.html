@@ -231,7 +231,11 @@
       const data = loadData(currentYear, currentMonth);
       const grid = data[dateKey] || emptyGrid();
 
-      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 ${day}일`;
+      const dateObj = new Date(currentYear, currentMonth, day);
+      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      const weekday = weekdays[dateObj.getDay()];
+
+      document.getElementById('modalTitle').textContent = `${currentYear}년 ${currentMonth + 1}월 ${day}일 (${weekday})`;
 
       const tbody = document.getElementById('editBody');
       tbody.innerHTML = '';

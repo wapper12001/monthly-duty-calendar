@@ -2,40 +2,30 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
-.day-table { font-size: 8px; width:100%; border-collapse:collapse; }
-.day-table th, .day-table td { border:1px solid #ddd; padding:1px; text-align:center; }
-.store-사랑방{background:#fef3c7} .store-IC{background:#dbeafe}
-.store-소사{background:#dcfce7} .store-그린타운{background:#fce7f3} .store-롯데{background:#e0e7ff}
-.sat{color:#2563eb;font-weight:bold} .sun{color:#dc2626;font-weight:bold}
+.day-table{font-size:8px;width:100%;border-collapse:collapse}
+.day-table th,.day-table td{border:1px solid #ddd;padding:1px;text-align:center}
+.store-사랑방{background:#fef3c7}.store-IC{background:#dbeafe}
+.store-소사{background:#dcfce7}.store-그린타운{background:#fce7f3}.store-롯데{background:#e0e7ff}
 </style>
 </head>
 <body class="bg-gray-50">
 <div class="max-w-7xl mx-auto p-4">
   <div class="bg-white rounded-xl shadow p-5 mb-4">
-    <div class="flex justify-between items-center">
+    <div class="flex justify-between">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
       <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v1.8</span>
     </div>
-    <div class="flex gap-2 mt-4 items-center flex-wrap">
-      <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
-      <select id="year" class="border rounded px-2 py-1"></select>
-      <select id="month" class="border rounded px-2 py-1">
-        <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
-        <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
-        <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
-        <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
-      </select>
-      <button onclick="move(1)" class="bg-gray-200 px-3 py-1 rounded">→</button>
-      <button onclick="exportData()" class="bg-green-600 text-white px-3 py-1 rounded text-sm">데이터 내보내기</button>
-      <button onclick="document.getElementById('imp').click()" class="bg-purple-600 text-white px-3 py-1 rounded text-sm">데이터 가져오기</button>
-      <input type="file" id="imp" accept=".json" class="hidden" onchange="importData(event)">
+    <div class="flex gap-2 mt-4 items-center">
+      <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
+      <select id="y" class="border rounded px-2 py-1"></select>
+      <select id="m" class="border rounded px-2 py-1"></select>
+      <button onclick="chg(1)" class="bg-gray-200 px-3 py-1 rounded">→</button>
     </div>
   </div>
-  <h2 id="title" class="text-xl font-bold text-center mb-2"></h2>
+  <h2 id="ttl" class="text-xl font-bold text-center mb-2"></h2>
   <div class="grid grid-cols-7 gap-1 text-center text-white font-bold text-sm mb-1">
     <div class="bg-blue-700 py-1 rounded">월</div><div class="bg-blue-700 py-1 rounded">화</div>
     <div class="bg-blue-700 py-1 rounded">수</div><div class="bg-blue-700 py-1 rounded">목</div>
@@ -45,128 +35,62 @@
   <div id="cal" class="grid grid-cols-7 gap-1"></div>
 </div>
 <script>
-const STORES=['사랑방','IC','소사','그린타운','롯데'];
-const POS=['P1','P2','P3','P4'];
-function key(y,m){return 'duty_'+y+'_'+m;}
-function load(y,m){try{return JSON.parse(localStorage.getItem(key(y,m))||'{}');}catch(e){return {};}}
-function save(y,m,d){localStorage.setItem(key(y,m),JSON.stringify(d));}
-function start(){
-  const ys=document.getElementById('year');
-  const now=new Date();
-  for(let y=now.getFullYear()-1;y<=now.getFullYear()+2;y++){
-    const o=document.createElement('option'); o.value=y; o.text=y+'년';
+var S=['사랑방','IC','소사','그린타운','롯데'];
+var P=['P1','P2','P3','P4'];
+function init(){
+  var ys=document.getElementById('y');
+  var ms=document.getElementById('m');
+  var now=new Date();
+  for(var y=now.getFullYear()-1;y<=now.getFullYear()+2;y++){
+    var o=document.createElement('option'); o.value=y; o.text=y+'년';
     if(y===now.getFullYear()) o.selected=true; ys.appendChild(o);
   }
-  document.getElementById('month').value=now.getMonth();
+  for(var i=0;i<12;i++){
+    var o=document.createElement('option'); o.value=i; o.text=(i+1)+'월';
+    if(i===now.getMonth()) o.selected=true; ms.appendChild(o);
+  }
   draw();
 }
 function draw(){
-  const y=+document.getElementById('year').value;
-  const m=+document.getElementById('month').value;
-  document.getElementById('title').textContent=y+'년 '+(m+1)+'월 근무표';
-  const data=load(y,m);
-  const first=new Date(y,m,1);
-  const days=new Date(y,m+1,0).getDate();
-  let start=first.getDay()-1; if(start<0) start=6;
-  const cal=document.getElementById('cal'); cal.innerHTML='';
-  for(let i=0;i<start;i++){ const d=document.createElement('div'); d.className='bg-gray-100 rounded'; cal.appendChild(d); }
-  for(let day=1;day<=days;day++){
-    const date=new Date(y,m,day);
-    const dow=date.getDay();
-    const dateKey=y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-    const grid=data[dateKey]||{};
-    const cell=document.createElement('div');
-    cell.className='bg-white border rounded p-1 text-xs cursor-pointer';
+  var y=+document.getElementById('y').value;
+  var m=+document.getElementById('m').value;
+  document.getElementById('ttl').textContent=y+'년 '+(m+1)+'월';
+  var first=new Date(y,m,1);
+  var days=new Date(y,m+1,0).getDate();
+  var start=first.getDay()-1; if(start<0) start=6;
+  var cal=document.getElementById('cal'); cal.innerHTML='';
+  for(var i=0;i<start;i++){
+    var d=document.createElement('div'); d.className='bg-gray-100 rounded'; cal.appendChild(d);
+  }
+  for(var day=1;day<=days;day++){
+    var date=new Date(y,m,day);
+    var dow=date.getDay();
+    var cell=document.createElement('div');
+    cell.className='bg-white border rounded p-1 text-xs';
     if(dow===0) cell.classList.add('bg-red-50');
     if(dow===6) cell.classList.add('bg-orange-50');
-    let num='font-bold text-center'+(dow===0?' sun':dow===6?' sat':'');
-    let html=`<div class="${num}">${day}</div><table class="day-table"><tr><th></th>`;
-    STORES.forEach(s=>html+=`<th class="store-${s}">${s}</th>`);
+    var html='<div class="font-bold text-center">'+day+'</div><table class="day-table"><tr><th></th>';
+    for(var si=0;si<S.length;si++) html+='<th class="store-'+S[si]+'">'+S[si]+'</th>';
     html+='</tr>';
-    POS.forEach(p=>{
-      html+=`<tr><th>${p}</th>`;
-      STORES.forEach(s=>{
-        let val=(grid[p]&&grid[p][s])||'';
-        if(typeof val==='object') val=val.name||'';
-        html+='<td>'+(val||'<span style="color:#dc2626;font-weight:bold">V</span>')+'</td>';
-      });
+    for(var pi=0;pi<P.length;pi++){
+      html+='<tr><th>'+P[pi]+'</th>';
+      for(var si=0;si<S.length;si++) html+='<td><span style="color:#dc2626;font-weight:bold">V</span></td>';
       html+='</tr>';
-    });
+    }
     html+='</table>';
     cell.innerHTML=html;
-    cell.onclick=()=>edit(dateKey,day);
     cal.appendChild(cell);
   }
 }
-function edit(dateKey,day){
-  const y=+document.getElementById('year').value;
-  const m=+document.getElementById('month').value;
-  const data=load(y,m);
-  const grid=data[dateKey]||{};
-  let html='<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:16px;border-radius:12px;max-width:600px;width:90%"><h3>'+day+'일</h3><table style="width:100%;border-collapse:collapse">';
-  html+='<tr><th></th>'+STORES.map(s=>`<th>${s}</th>`).join('')+'</tr>';
-  POS.forEach(p=>{
-    html+='<tr><th>'+p+'</th>';
-    STORES.forEach(s=>{
-      let val=(grid[p]&&grid[p][s])||'';
-      if(typeof val==='object') val=val.name||'';
-      html+=`<td><input data-p="${p}" data-s="${s}" value="${val}" style="width:100%;border:1px solid #ccc;padding:2px"></td>`;
-    });
-    html+='</tr>';
-  });
-  html+='</table><div style="margin-top:12px;text-align:right"><button onclick="this.closest(\\'div\\').parentElement.remove()">취소</button> <button onclick="saveEdit(\\''+dateKey+'\\')">저장</button></div></div></div>';
-  document.body.insertAdjacentHTML('beforeend',html);
-}
-function saveEdit(dateKey){
-  const y=+document.getElementById('year').value;
-  const m=+document.getElementById('month').value;
-  const data=load(y,m);
-  const grid={};
-  document.querySelectorAll('input[data-p]').forEach(inp=>{
-    if(!grid[inp.dataset.p]) grid[inp.dataset.p]={};
-    grid[inp.dataset.p][inp.dataset.s]=inp.value;
-  });
-  data[dateKey]=grid;
-  save(y,m,data);
-  document.querySelector('div[style*="position:fixed"]').remove();
-  draw();
-}
-function exportData(){
-  const y=+document.getElementById('year').value;
-  const m=+document.getElementById('month').value;
-  const data=load(y,m);
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='근무표_'+y+'_'+(m+1)+'.json';
-  a.click();
-}
-function importData(e){
-  const file=e.target.files[0];
-  if(!file) return;
-  const reader=new FileReader();
-  reader.onload=function(ev){
-    try{
-      const json=JSON.parse(ev.target.result);
-      const y=+document.getElementById('year').value;
-      const m=+document.getElementById('month').value;
-      save(y,m,json);
-      draw();
-      alert('데이터를 가져왔습니다.');
-    }catch(err){alert('파일 오류');}
-  };
-  reader.readAsText(file);
-  e.target.value='';
-}
-function move(d){
-  let y=+document.getElementById('year').value;
-  let m=+document.getElementById('month').value+d;
+function chg(d){
+  var y=+document.getElementById('y').value;
+  var m=+document.getElementById('m').value+d;
   if(m<0){m=11;y--;}else if(m>11){m=0;y++;}
-  document.getElementById('year').value=y;
-  document.getElementById('month').value=m;
+  document.getElementById('y').value=y;
+  document.getElementById('m').value=m;
   draw();
 }
-start();
+init();
 </script>
 </body>
 </html>

@@ -29,7 +29,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.10</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.11</span>
     </div>
     <div class="flex gap-2 mt-4 items-center">
       <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded text-xl">←</button>
@@ -81,20 +81,11 @@ async function loadMonthData(y, m) {
     const start = y + '-' + String(m+1).padStart(2,'0') + '-01';
     const endDate = new Date(y, m+1, 0);
     const end = y + '-' + String(m+1).padStart(2,'0') + '-' + String(endDate.getDate()).padStart(2,'0');
-    const { data } = await supabase.from('pay_records')
-      .select('work_date, store_name, worker_name, shift_type')
-      .gte('work_date', start)
-      .lte('work_date', end);
-    const result = {};
-    (data || []).forEach(row => {
-      const key = row.work_date;
-      if (!result[key]) result[key] = {};
-      const pos = row.shift_type || 'P1';
-      const store = row.store_name || '';
-      if (!result[key][pos]) result[key][pos] = {};
-      result[key][pos][store] = row.worker_name || '';
-    });
-    return result;
+    const { data } = await supabase.from('duty_schedules')
+      .select('data')
+      .eq('month_key', y+'-'+m)
+      .single();
+    return (data && data.data) ? data.data : {};
   } catch(e) { console.warn(e); return {}; }
 }
 

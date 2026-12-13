@@ -2,32 +2,141 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<style>
+.day-table { font-size: 8px; width:100%; border-collapse:collapse; }
+.day-table th, .day-table td { border:1px solid #ddd; padding:1px; text-align:center; }
+.store-사랑방{background:#fef3c7} .store-IC{background:#dbeafe}
+.store-소사{background:#dcfce7} .store-그린타운{background:#fce7f3} .store-롯데{background:#e0e7ff}
+.sat{color:#2563eb;font-weight:bold} .sun{color:#dc2626;font-weight:bold}
+</style>
 </head>
 <body class="bg-gray-50">
-<div id="pw" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;">
-  <div style="background:white;padding:24px;border-radius:12px;text-align:center;">
-    <h2 style="font-size:20px;font-weight:bold;margin-bottom:12px;">비밀번호</h2>
-    <input id="pwin" type="password" style="border:1px solid #ccc;padding:8px;border-radius:6px;margin-bottom:12px;" placeholder="12345678">
-    <br>
-    <button onclick="if(document.getElementById('pwin').value==='12345678'){document.getElementById('pw').style.display='none';}else{alert('틀렸습니다');}" style="background:#2563eb;color:white;padding:8px 24px;border-radius:6px;">확인</button>
-  </div>
-</div>
-
-<div class="max-w-6xl mx-auto p-4">
-  <div class="bg-white rounded-xl shadow p-5">
-    <div class="flex justify-between">
+<div class="max-w-7xl mx-auto p-4">
+  <div class="bg-white rounded-xl shadow p-5 mb-4">
+    <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v2.16</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v1.4 (복구)</span>
     </div>
-    <p class="mt-4 text-gray-600">비밀번호 통과 후 캘린더가 표시됩니다.</p>
+    <div class="flex gap-2 mt-4 items-center">
+      <button onclick="move(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
+      <select id="year" class="border rounded px-2 py-1"></select>
+      <select id="month" class="border rounded px-2 py-1">
+        <option value="0">1월</option><option value="1">2월</option><option value="2">3월</option>
+        <option value="3">4월</option><option value="4">5월</option><option value="5">6월</option>
+        <option value="6">7월</option><option value="7">8월</option><option value="8">9월</option>
+        <option value="9">10월</option><option value="10">11월</option><option value="11">12월</option>
+      </select>
+      <button onclick="move(1)" class="bg-gray-200 px-3 py-1 rounded">→</button>
+    </div>
   </div>
-  <div id="cal" class="mt-4"></div>
+  <h2 id="title" class="text-xl font-bold text-center mb-2"></h2>
+  <div class="grid grid-cols-7 gap-1 text-center text-white font-bold text-sm mb-1">
+    <div class="bg-blue-700 py-1 rounded">월</div><div class="bg-blue-700 py-1 rounded">화</div>
+    <div class="bg-blue-700 py-1 rounded">수</div><div class="bg-blue-700 py-1 rounded">목</div>
+    <div class="bg-blue-700 py-1 rounded">금</div><div class="bg-orange-500 py-1 rounded">토</div>
+    <div class="bg-red-500 py-1 rounded">일</div>
+  </div>
+  <div id="cal" class="grid grid-cols-7 gap-1"></div>
 </div>
-
 <script>
-document.getElementById('cal').innerHTML = '<div class="text-center text-lg mt-10">비밀번호를 입력하면 캘린더가 나옵니다.</div>';
+const STORES=['사랑방','IC','소사','그린타운','롯데'];
+const POS=['P1','P2','P3','P4'];
+function key(y,m){return 'duty_'+y+'_'+m;}
+function load(y,m){try{return JSON.parse(localStorage.getItem(key(y,m))||'{}');}catch(e){return {};}}
+function save(y,m,d){localStorage.setItem(key(y,m),JSON.stringify(d));}
+function start(){
+  const ys=document.getElementById('year');
+  const now=new Date();
+  for(let y=now.getFullYear()-1;y<=now.getFullYear()+2;y++){
+    const o=document.createElement('option'); o.value=y; o.text=y+'년';
+    if(y===now.getFullYear()) o.selected=true; ys.appendChild(o);
+  }
+  document.getElementById('month').value=now.getMonth();
+  draw();
+}
+function draw(){
+  const y=+document.getElementById('year').value;
+  const m=+document.getElementById('month').value;
+  document.getElementById('title').textContent=y+'년 '+(m+1)+'월 근무표';
+  const data=load(y,m);
+  const first=new Date(y,m,1);
+  const days=new Date(y,m+1,0).getDate();
+  let start=first.getDay()-1; if(start<0) start=6;
+  const cal=document.getElementById('cal'); cal.innerHTML='';
+  for(let i=0;i<start;i++){ const d=document.createElement('div'); d.className='bg-gray-100 rounded'; cal.appendChild(d); }
+  for(let day=1;day<=days;day++){
+    const date=new Date(y,m,day);
+    const dow=date.getDay();
+    const dateKey=y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+    const grid=data[dateKey]||{};
+    const cell=document.createElement('div');
+    cell.className='bg-white border rounded p-1 text-xs cursor-pointer';
+    if(dow===0) cell.classList.add('bg-red-50');
+    if(dow===6) cell.classList.add('bg-orange-50');
+    let num='font-bold text-center'+(dow===0?' sun':dow===6?' sat':'');
+    let html=`<div class="${num}">${day}</div><table class="day-table"><tr><th></th>`;
+    STORES.forEach(s=>html+=`<th class="store-${s}">${s}</th>`);
+    html+='</tr>';
+    POS.forEach(p=>{
+      html+=`<tr><th>${p}</th>`;
+      STORES.forEach(s=>{
+        let val=(grid[p]&&grid[p][s])||'';
+        if(typeof val==='object') val=val.name||'';
+        html+='<td>'+(val||'<span style="color:#dc2626;font-weight:bold">V</span>')+'</td>';
+      });
+      html+='</tr>';
+    });
+    html+='</table>';
+    cell.innerHTML=html;
+    cell.onclick=()=>edit(dateKey,day);
+    cal.appendChild(cell);
+  }
+}
+function edit(dateKey,day){
+  const y=+document.getElementById('year').value;
+  const m=+document.getElementById('month').value;
+  const data=load(y,m);
+  const grid=data[dateKey]||{};
+  let html='<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:16px;border-radius:12px;max-width:600px;width:90%"><h3>'+day+'일</h3><table style="width:100%;border-collapse:collapse">';
+  html+='<tr><th></th>'+STORES.map(s=>`<th>${s}</th>`).join('')+'</tr>';
+  POS.forEach(p=>{
+    html+='<tr><th>'+p+'</th>';
+    STORES.forEach(s=>{
+      let val=(grid[p]&&grid[p][s])||'';
+      if(typeof val==='object') val=val.name||'';
+      html+=`<td><input data-p="${p}" data-s="${s}" value="${val}" style="width:100%;border:1px solid #ccc;padding:2px"></td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</table><div style="margin-top:12px;text-align:right"><button onclick="this.closest(\\'div\\').parentElement.remove()">취소</button> <button onclick="saveEdit(\\''+dateKey+'\\')">저장</button></div></div></div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+function saveEdit(dateKey){
+  const y=+document.getElementById('year').value;
+  const m=+document.getElementById('month').value;
+  const data=load(y,m);
+  const grid={};
+  document.querySelectorAll('input[data-p]').forEach(inp=>{
+    if(!grid[inp.dataset.p]) grid[inp.dataset.p]={};
+    grid[inp.dataset.p][inp.dataset.s]=inp.value;
+  });
+  data[dateKey]=grid;
+  save(y,m,data);
+  document.querySelector('div[style*="position:fixed"]').remove();
+  draw();
+}
+function move(d){
+  let y=+document.getElementById('year').value;
+  let m=+document.getElementById('month').value+d;
+  if(m<0){m=11;y--;}else if(m>11){m=0;y++;}
+  document.getElementById('year').value=y;
+  document.getElementById('month').value=m;
+  draw();
+}
+start();
 </script>
 </body>
 </html>

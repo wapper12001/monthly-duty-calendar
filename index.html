@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>월간 근무표 캘린더</title>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 .day-table { font-size: 8px; width: 100%; border-collapse: collapse; }
 .day-table th, .day-table td { border: 1px solid #ddd; padding: 1px; text-align: center; }
@@ -34,7 +35,7 @@
   <div class="bg-white rounded-xl shadow p-5 mb-4">
     <div class="flex justify-between items-center">
       <h1 class="text-2xl font-bold">월간 근무표 캘린더</h1>
-      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.8</span>
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">v3.9</span>
     </div>
     <div class="flex gap-2 mt-4 items-center flex-wrap">
       <button onclick="chg(-1)" class="bg-gray-200 px-3 py-1 rounded">←</button>
@@ -61,13 +62,39 @@
 const S = ['사랑방','IC','소사','그린타운','롯데'];
 const P = ['P1','P2','P3','P4'];
 
-function getData(y, m) {
+let supabase = null;
+try {
+  if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
+    supabase = window.supabase.createClient(
+      'https://rfctnigrqzdqnpavwlyi.supabase.co',
+      'sb_publishable_TSKqKqeXyy_ldx9crBsL3g_rGpkzp7w'
+    );
+    console.log('Supabase connected');
+  }
+} catch(e) { console.warn('Supabase init failed', e); }
+
+async function getData(y, m) {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('duty_schedules').select('data').eq('month_key', y + '-' + m).single();
+      if (!error && data && data.data) return data.data;
+    } catch(e) { console.warn('Supabase load failed', e); }
+  }
   try {
     return JSON.parse(localStorage.getItem('duty_' + y + '_' + m) || '{}');
   } catch (e) { return {}; }
 }
-function setData(y, m, data) {
+async function setData(y, m, data) {
   localStorage.setItem('duty_' + y + '_' + m, JSON.stringify(data));
+  if (supabase) {
+    try {
+      await supabase.from('duty_schedules').upsert({
+        month_key: y + '-' + m,
+        data: data,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'month_key' });
+    } catch(e) { console.warn('Supabase save failed', e); }
+  }
 }
 
 function init() {
@@ -93,20 +120,7 @@ async function draw() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
   document.getElementById('ttl').textContent = y + '년 ' + (m + 1) + '월 근무표';
-  let data = getData(y, m);
-  if (Object.keys(data).length === 0) {
-    try {
-      const mm = String(m+1).padStart(2,'0');
-      let res = await fetch('data/' + y + '-' + mm + '.json');
-      if (!res.ok) {
-        res = await fetch('data/근무표_' + y + '_' + mm + '.json');
-      }
-      if (res.ok) {
-        data = await res.json();
-        setData(y, m, data);
-      }
-    } catch(e) {}
-  }
+  let data = await getData(y, m);
   const first = new Date(y, m, 1);
   const days = new Date(y, m + 1, 0).getDate();
   let start = first.getDay() - 1; if (start < 0) start = 6;
@@ -150,38 +164,39 @@ async function draw() {
 
 function edit(y, m, day) {
   const dateKey = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-  const data = getData(y, m);
-  const grid = data[dateKey] || {};
-  const dateObj = new Date(y, m, day);
-  const weekdays = ['일','월','화','수','목','금','토'];
-  const wd = weekdays[dateObj.getDay()];
-  let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:20px;border-radius:12px;max-width:90%;overflow:auto;box-shadow:0 10px 25px rgba(0,0,0,.2)"><h3 style="font-size:18px;font-weight:bold;margin-bottom:12px">' + (m+1) + '월 ' + day + '일 (' + wd + ')</h3><table style="border-collapse:collapse;width:100%;font-size:14px">';
-  html += '<tr><th style="padding:6px"></th>' + S.map(s => '<th class="store-' + s + '" style="padding:6px;font-weight:bold">' + s + '</th>').join('') + '</tr>';
-  P.forEach(p => {
-    html += '<tr><th>' + p + '</th>';
-    S.forEach(s => {
-      let val = (grid[p] && grid[p][s]) || '';
-      if (typeof val === 'object') val = val.name || '';
-      html += '<td><input data-p="' + p + '" data-s="' + s + '" value="' + val + '" style="width:100%;border:1px solid #ccc;padding:2px"></td>';
+  getData(y, m).then(data => {
+    const grid = data[dateKey] || {};
+    const dateObj = new Date(y, m, day);
+    const weekdays = ['일','월','화','수','목','금','토'];
+    const wd = weekdays[dateObj.getDay()];
+    let html = '<div id="modal" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50"><div style="background:white;padding:20px;border-radius:12px;max-width:90%;overflow:auto;box-shadow:0 10px 25px rgba(0,0,0,.2)"><h3 style="font-size:18px;font-weight:bold;margin-bottom:12px">' + (m+1) + '월 ' + day + '일 (' + wd + ')</h3><table style="border-collapse:collapse;width:100%;font-size:14px">';
+    html += '<tr><th style="padding:6px"></th>' + S.map(s => '<th class="store-' + s + '" style="padding:6px;font-weight:bold">' + s + '</th>').join('') + '</tr>';
+    P.forEach(p => {
+      html += '<tr><th>' + p + '</th>';
+      S.forEach(s => {
+        let val = (grid[p] && grid[p][s]) || '';
+        if (typeof val === 'object') val = val.name || '';
+        html += '<td><input data-p="' + p + '" data-s="' + s + '" value="' + val + '" style="width:100%;border:1px solid #ccc;padding:2px"></td>';
+      });
+      html += '</tr>';
     });
-    html += '</tr>';
+    html += '</table><div style="margin-top:12px;text-align:right">';
+    html += '<button onclick="applyThisWeekday(' + y + ',' + m + ',\'' + dateKey + '\')" class="bg-orange-500 text-white px-3 py-1 rounded mr-2">이 요일 패턴 적용</button>';
+    html += '<button onclick="document.getElementById(\'modal\').remove()">취소</button> ';
+    html += '<button onclick="saveEdit(' + y + ',' + m + ',\'' + dateKey + '\')">저장</button></div></div></div>';
+    document.body.insertAdjacentHTML('beforeend', html);
   });
-  html += '</table><div style="margin-top:12px;text-align:right">';
-  html += '<button onclick="applyThisWeekday(' + y + ',' + m + ',\'' + dateKey + '\')" class="bg-orange-500 text-white px-3 py-1 rounded mr-2">이 요일 패턴 적용</button>';
-  html += '<button onclick="document.getElementById(\'modal\').remove()">취소</button> ';
-  html += '<button onclick="saveEdit(' + y + ',' + m + ',\'' + dateKey + '\')">저장</button></div></div></div>';
-  document.body.insertAdjacentHTML('beforeend', html);
 }
 
-function saveEdit(y, m, dateKey) {
-  const data = getData(y, m);
+async function saveEdit(y, m, dateKey) {
+  const data = await getData(y, m);
   const grid = {};
   document.querySelectorAll('#modal input').forEach(inp => {
     if (!grid[inp.dataset.p]) grid[inp.dataset.p] = {};
     grid[inp.dataset.p][inp.dataset.s] = inp.value;
   });
   data[dateKey] = grid;
-  setData(y, m, data);
+  await setData(y, m, data);
   applyWeekdayPattern(y, m, dateKey);
   document.getElementById('modal').remove();
   draw();
@@ -195,42 +210,44 @@ function applyThisWeekday(y, m, sourceDateKey) {
   alert('같은 요일에 적용했습니다.');
 }
 
-function manualSave() {
+async function manualSave() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
-  const data = getData(y, m);
-  setData(y, m, data);
+  const data = await getData(y, m);
+  await setData(y, m, data);
   alert('저장되었습니다.');
 }
 
 function applyWeekdayPattern(y, m, sourceDateKey) {
-  const data = getData(y, m);
-  const source = data[sourceDateKey];
-  if (!source) return;
-  const sourceDate = new Date(sourceDateKey);
-  const sourceDow = sourceDate.getDay();
-  const days = new Date(y, m + 1, 0).getDate();
-  for (let day = 1; day <= days; day++) {
-    const date = new Date(y, m, day);
-    if (date.getDay() === sourceDow) {
-      const dateKey = y + '-' + String(m+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
-      if (dateKey !== sourceDateKey) {
-        data[dateKey] = JSON.parse(JSON.stringify(source));
+  getData(y, m).then(data => {
+    const source = data[sourceDateKey];
+    if (!source) return;
+    const sourceDate = new Date(sourceDateKey);
+    const sourceDow = sourceDate.getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    for (let day = 1; day <= days; day++) {
+      const date = new Date(y, m, day);
+      if (date.getDay() === sourceDow) {
+        const dateKey = y + '-' + String(m+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+        if (dateKey !== sourceDateKey) {
+          data[dateKey] = JSON.parse(JSON.stringify(source));
+        }
       }
     }
-  }
-  setData(y, m, data);
+    setData(y, m, data);
+  });
 }
 
 function exportJson() {
   const y = +document.getElementById('y').value;
   const m = +document.getElementById('m').value;
-  const data = getData(y, m);
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = '근무표_' + y + '_' + (m + 1) + '.json';
-  a.click();
+  getData(y, m).then(data => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '근무표_' + y + '_' + (m + 1) + '.json';
+    a.click();
+  });
 }
 
 function importJson(e) {
@@ -242,9 +259,10 @@ function importJson(e) {
       const json = JSON.parse(ev.target.result);
       const y = +document.getElementById('y').value;
       const m = +document.getElementById('m').value;
-      setData(y, m, json);
-      draw();
-      alert('데이터를 가져왔습니다.');
+      setData(y, m, json).then(() => {
+        draw();
+        alert('데이터를 가져왔습니다.');
+      });
     } catch (err) {
       alert('파일 오류');
     }

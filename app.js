@@ -1,4 +1,4 @@
-const VERSION = "v2.3";
+const VERSION = "v2.4";
 const SUPABASE_URL = "https://wegkrzqssfuqjsmrjtgs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_g-z0R0PmpITPoLu0SjiEXw_FRxUta4I";
 const SHIFTS = ["P1", "P2", "P3", "P4"];
@@ -57,6 +57,7 @@ const state = {
   notice: "",
   error: "",
   editDate: null,
+  openedAt: 0,
   draft: null,
   active: null,
 };
@@ -531,6 +532,8 @@ async function writeStores(next, message) {
 }
 
 function openDay(day) {
+  if (Date.now() - state.openedAt < 500) return;
+  state.openedAt = Date.now();
   state.editDate = dateKey(state.year, state.month, day);
   state.draft = gridOrEmpty(state.editDate);
   state.active = null;
@@ -735,10 +738,13 @@ function renderModal() {
       input.style.color = color;
       input.style.fontWeight = cell.custom ? (cell.bold ? "800" : "500") : sparkle ? "800" : "500";
       input.onfocus = () => {
-        if (state.active?.shift === shift && state.active.store === store) return;
         state.active = { shift, store };
-        render();
-        document.querySelector(`[aria-label="${CSS.escape(`${shift} ${store}`)}"]`)?.focus();
+        document.querySelectorAll(".dialog input").forEach((node) => node.classList.toggle("on", node === input));
+        const label = document.querySelector("#style-name");
+        if (label) label.textContent = input.value.trim() || "칸을 누르면 그 이름 전체";
+        document.querySelectorAll("[data-style]").forEach((button) => {
+          button.disabled = !input.value.trim() || state.saving;
+        });
       };
       input.oninput = () => {
         const value = input.value;
@@ -782,10 +788,9 @@ function renderModal() {
   dialog.append(end, el("p", "hint", "패턴 적용은 같은 요일의 다른 날도 이 내용으로 바꿉니다."));
   mask.append(dialog);
   mask.onclick = (event) => {
-    if (event.target === mask) {
-      closeEdit();
-      render();
-    }
+    if (event.target !== mask || Date.now() - state.openedAt < 400) return;
+    closeEdit();
+    render();
   };
   return mask;
 }

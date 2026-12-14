@@ -15,16 +15,18 @@
           var ua = navigator.userAgent || "";
           var low = ua.toLowerCase();
           var inApp = /kakaotalk|naver\(|line\/|instagram|fbav|fban|daumapps|everytime/.test(low);
-          if (!inApp || sessionStorage.getItem("duty-external") === "1") return;
+          if (!inApp || sessionStorage.getItem("duty-external") === "1" || /(?:\?|&)open=1(?:&|$)/.test(location.search)) return;
           sessionStorage.setItem("duty-external", "1");
-          var url = location.href;
+          var url = location.href.split("#")[0];
+          var back = url + (url.indexOf("?") >= 0 ? "&" : "?") + "open=1";
           if (/android/i.test(ua)) {
-            location.href =
+            location.replace(
               "intent://" +
-              url.replace(/^https?:\/\//i, "") +
-              "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
-              encodeURIComponent(url) +
-              ";end";
+                url.replace(/^https?:\/\//i, "") +
+                "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+                encodeURIComponent(back) +
+                ";end"
+            );
             return;
           }
           if (/iphone|ipad|ipod/i.test(ua) && low.indexOf("kakaotalk") >= 0) {

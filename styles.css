@@ -58,6 +58,8 @@ h1 { margin: 2px 0 0; font-size: 1.6rem; }
   background: var(--surface);
 }
 .icon { width: 44px; background: var(--bg); }
+.shortcut { display: inline-flex; align-items: center; justify-content: center; padding: 0; background: transparent; border: 0; }
+.shortcut img { width: 32px; height: 32px; border-radius: 8px; display: block; }
 .btn { padding: 0 12px; background: var(--surface); }
 .btn.primary, .btn.danger { color: var(--accent-fg); border: 0; font-weight: 700; }
 .btn.primary { background: var(--accent); }

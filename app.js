@@ -1,4 +1,4 @@
-const VERSION = "v2.2";
+const VERSION = "v2.3";
 const SUPABASE_URL = "https://wegkrzqssfuqjsmrjtgs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_g-z0R0PmpITPoLu0SjiEXw_FRxUta4I";
 const SHIFTS = ["P1", "P2", "P3", "P4"];
@@ -304,7 +304,19 @@ function render() {
   intro.append(el("p", "kicker", "편의점 근무"), el("h1", "", "월간 근무표"));
   const lead = el("p", "lead", "입력하면 바로 저장되고, 이 화면을 여는 모두가 같은 표를 봅니다.");
   intro.append(lead);
-  top.append(intro, el("span", "ver", VERSION));
+  const marks = el("div", "row");
+  marks.style.marginTop = "0";
+  const shortcut = el("button", "shortcut");
+  shortcut.type = "button";
+  shortcut.setAttribute("aria-label", "바로가기 저장");
+  shortcut.title = "바로가기 저장";
+  const shortcutIcon = document.createElement("img");
+  shortcutIcon.src = "./icon-192.png";
+  shortcutIcon.alt = "";
+  shortcut.append(shortcutIcon);
+  shortcut.onclick = () => void saveShortcut();
+  marks.append(shortcut, el("span", "ver", VERSION));
+  top.append(intro, marks);
   card.append(top);
 
   const controls = el("div", "row");
@@ -805,6 +817,44 @@ function importJson(file) {
     }
   };
   reader.readAsText(file);
+}
+
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installEvent = event;
+});
+
+async function saveShortcut() {
+  if (installEvent) {
+    installEvent.prompt();
+    const choice = await installEvent.userChoice;
+    installEvent = null;
+    state.notice = choice.outcome === "accepted" ? "바로가기를 저장했습니다." : "바로가기 저장을 취소했습니다.";
+    state.error = "";
+    render();
+    return;
+  }
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    state.notice = "공유 버튼을 누른 뒤 '홈 화면에 추가'를 누르면 저장됩니다.";
+    state.error = "";
+    render();
+    return;
+  }
+  const url = location.href.split("#")[0];
+  const blob = new Blob([`[InternetShortcut]\r\nURL=${url}\r\n`], { type: "application/octet-stream" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "월간근무표.url";
+  link.click();
+  URL.revokeObjectURL(link.href);
+  state.notice = "바로가기 파일을 저장했습니다. 바탕화면에 두세요.";
+  state.error = "";
+  render();
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
 void loadMonth();

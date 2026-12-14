@@ -449,10 +449,19 @@ function render() {
   if (state.editDate && state.draft) app.append(renderModal());
 }
 
+let sheetObserver;
 function fit(outer, sheet) {
-  const scale = Math.min(1, outer.clientWidth / sheet.offsetWidth);
-  sheet.style.transform = `scale(${scale})`;
-  outer.style.height = `${sheet.offsetHeight * scale}px`;
+  sheetObserver?.disconnect();
+  const apply = () => {
+    const scale = Math.min(1, outer.clientWidth / sheet.offsetWidth);
+    const left = Math.max(0, (outer.clientWidth - sheet.offsetWidth * scale) / 2);
+    sheet.style.left = `${left}px`;
+    sheet.style.transform = `scale(${scale})`;
+    outer.style.height = `${sheet.offsetHeight * scale}px`;
+  };
+  apply();
+  sheetObserver = new ResizeObserver(apply);
+  sheetObserver.observe(outer);
 }
 
 function shiftMonth(delta) {

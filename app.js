@@ -1,4 +1,4 @@
-const VERSION = "v2.1";
+const VERSION = "v2.2";
 const SUPABASE_URL = "https://wegkrzqssfuqjsmrjtgs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_g-z0R0PmpITPoLu0SjiEXw_FRxUta4I";
 const SHIFTS = ["P1", "P2", "P3", "P4"];

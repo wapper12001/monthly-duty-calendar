@@ -4,6 +4,40 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>월간 근무표</title>
+    <script>
+      (function () {
+        try {
+          var ua = navigator.userAgent || "";
+          var low = ua.toLowerCase();
+          var inApp = /kakaotalk|naver\(|line\/|instagram|fbav|fban|daumapps|everytime/.test(low);
+          if (!inApp || sessionStorage.getItem("duty-external") === "1") return;
+          sessionStorage.setItem("duty-external", "1");
+          var url = location.href;
+          if (/android/i.test(ua)) {
+            location.href =
+              "intent://" +
+              url.replace(/^https?:\/\//i, "") +
+              "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+              encodeURIComponent(url) +
+              ";end";
+            return;
+          }
+          if (/iphone|ipad|ipod/i.test(ua) && low.indexOf("kakaotalk") >= 0) {
+            location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url);
+            return;
+          }
+          document.addEventListener("DOMContentLoaded", function () {
+            var bar = document.createElement("div");
+            bar.textContent = /iphone|ipad|ipod/i.test(ua)
+              ? "Safari에서 열어 주세요. 공유 버튼에서 Safari로 열기를 누르세요."
+              : "Chrome에서 열어 주세요.";
+            bar.style.cssText =
+              "position:fixed;left:0;right:0;top:0;z-index:9999;background:#fee500;color:#1c1915;text-align:center;padding:12px;font-weight:700;";
+            document.body.prepend(bar);
+          });
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />

@@ -1,4 +1,4 @@
-const VERSION = "v2.4";
+const VERSION = "v2.5";
 const SUPABASE_URL = "https://wegkrzqssfuqjsmrjtgs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_g-z0R0PmpITPoLu0SjiEXw_FRxUta4I";
 const SHIFTS = ["P1", "P2", "P3", "P4"];
@@ -60,6 +60,7 @@ const state = {
   openedAt: 0,
   draft: null,
   active: null,
+  confirmStore: null,
 };
 
 const app = document.querySelector("#app");
@@ -388,7 +389,10 @@ function render() {
     remove.type = "button";
     remove.disabled = state.saving || state.stores.length <= 1;
     remove.setAttribute("aria-label", `${store.name} 빼기`);
-    remove.onclick = () => void writeStores(state.stores.filter((item) => item.name !== store.name), `${store.name} 점포를 뺐습니다.`);
+    remove.onclick = () => {
+      state.confirmStore = store.name;
+      render();
+    };
     chip.append(remove);
     stores.append(chip);
   });
@@ -460,6 +464,7 @@ function render() {
   }
   app.append(wrap);
   if (state.editDate && state.draft) app.append(renderModal());
+  if (state.confirmStore) app.append(renderRemoveConfirm());
 }
 
 let sheetObserver;
@@ -483,6 +488,42 @@ function shiftMonth(delta) {
   state.month = next.getMonth() + 1;
   closeEdit();
   void loadMonth();
+}
+
+function renderRemoveConfirm() {
+  const name = state.confirmStore;
+  const mask = el("div", "mask");
+  mask.style.zIndex = "30";
+  const dialog = el("div", "dialog");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.append(el("h3", "", `${name} 점포를 뺄까요?`));
+  dialog.append(el("p", "lead", "달력에서 이 점포가 빠집니다. 같은 이름으로 다시 넣으면 적혀 있던 이름은 돌아옵니다."));
+  const end = el("div", "end");
+  const cancel = el("button", "btn", "취소");
+  cancel.type = "button";
+  cancel.onclick = () => {
+    state.confirmStore = null;
+    render();
+  };
+  const ok = el("button", "btn danger", "빼기");
+  ok.type = "button";
+  ok.setAttribute("aria-label", "빼기 확인");
+  ok.disabled = state.saving;
+  ok.onclick = () => {
+    const next = state.stores.filter((item) => item.name !== name);
+    state.confirmStore = null;
+    void writeStores(next, `${name} 점포를 뺐습니다.`);
+  };
+  end.append(cancel, ok);
+  dialog.append(end);
+  mask.append(dialog);
+  mask.onclick = (event) => {
+    if (event.target !== mask) return;
+    state.confirmStore = null;
+    render();
+  };
+  return mask;
 }
 
 function closeEdit() {

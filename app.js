@@ -1,4 +1,4 @@
-const VERSION = "v2.5";
+const VERSION = "v2.6";
 const SUPABASE_URL = "https://wegkrzqssfuqjsmrjtgs.supabase.co";
 const SUPABASE_KEY = "sb_publishable_g-z0R0PmpITPoLu0SjiEXw_FRxUta4I";
 const SHIFTS = ["P1", "P2", "P3", "P4"];
@@ -383,8 +383,19 @@ function render() {
   state.stores.forEach((store, index) => {
     const chip = el("span", "chip");
     chip.style.background = toneColor(store.name, index);
-    chip.append(el("span", "", store.name));
+    const left = el("button", "", "‹");
+    left.type = "button";
+    left.disabled = state.saving || index === 0;
+    left.setAttribute("aria-label", `${store.name} 왼쪽으로`);
+    left.onclick = () => moveStore(index, -1);
+    const right = el("button", "", "›");
+    right.type = "button";
+    right.disabled = state.saving || index === state.stores.length - 1;
+    right.setAttribute("aria-label", `${store.name} 오른쪽으로`);
+    right.onclick = () => moveStore(index, 1);
+    chip.append(left, el("span", "", store.name));
     if (store.owner) chip.append(el("span", "muted", store.owner));
+    chip.append(right);
     const remove = el("button", "", "빼기");
     remove.type = "button";
     remove.disabled = state.saving || state.stores.length <= 1;
@@ -554,6 +565,15 @@ async function persistMonth(data, message, close) {
     state.saving = false;
     render();
   }
+}
+
+function moveStore(index, delta) {
+  const target = index + delta;
+  if (target < 0 || target >= state.stores.length) return;
+  const next = state.stores.slice();
+  const [item] = next.splice(index, 1);
+  next.splice(target, 0, item);
+  void writeStores(next, `${item.name} 점포를 ${delta < 0 ? "왼쪽" : "오른쪽"}으로 옮겼습니다.`);
 }
 
 async function writeStores(next, message) {
